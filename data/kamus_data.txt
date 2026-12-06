@@ -1,0 +1,410 @@
+====================================================================================================
+KAMUS DATA DATASET INTERIM NASA SPDF OMNI2 (2015-2025)
+Prediksi Intensitas Badai Geomagnetik Berbasis CS-RBFN dan Model Pembanding
+====================================================================================================
+
+1. INFORMASI UMUM & METADATA DATASET
+----------------------------------------------------------------------------------------------------
+Sumber Resmi         : NASA Goddard Space Flight Center (GSFC) - SPDF OMNI2 low_res_omni
+URL Resmi            : https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/
+Dokumentasi Format   : data/raw/omni2.text (https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2.text)
+Periode Cakupan      : 2015-01-01T00:00:00+00:00 s.d. 2025-12-31T23:00:00+00:00 (11 tahun, resolusi 1 jam)
+Jumlah Baris         : 96.432 baris (kelengkapan 100,00%; 0 duplikat timestamp_utc)
+Jumlah Kolom         : 22 kolom interim (timestamp_utc + 21 variabel terpilih dari 55 kolom mentah .dat)
+Berkas Sumber Utama  : data/interim/omni2_raw_2015_2025.parquet (3.117.548 byte)
+Berkas Sumber Lain   : data/interim/omni2_raw_2015_2025.csv (11.583.441 byte)
+                       data/raw/omni2.text (18.021 byte)
+                       data/raw/omni2_2015.dat s.d. data/raw/omni2_2025.dat (11 berkas tahunan)
+                       data/interim/raw_data_audit.md (11.023 byte)
+Berkas Target        : data/kamus_data.txt (plain-text UTF-8, bahasa Indonesia)
+Tanggal Dibuat       : 2026-12-06
+Catatan Status Data  : Dataset interim ini mempertahankan seluruh nilai mentah asli NASA SPDF.
+                       Fill value sensor belum diubah menjadi NaN, belum diimputasi,
+                       belum diskalakan, dan belum memuat fitur turunan (lag/rolling/target).
+                       Seluruh statistik pada kamus data ini dihitung langsung dari nilai
+                       valid (non-fill) pada data/interim/omni2_raw_2015_2025.parquet.
+
+2. RINGKASAN SKEMA & STATISTIK NILAI VALID (22 KOLOM INTERIM)
+----------------------------------------------------------------------------------------------------
+No  Nama Kolom      WORD(1b/0b) Dtype               FillCode  Fill(Baris/%)          Min     Median        Maks
+----------------------------------------------------------------------------------------------------------------
+01  timestamp_utc   -/-         datetime64[us, UTC] None      0 (0,00%)       2015-01-01 2020-07-01  2025-12-31
+02  year            1/0         int64               None      0 (0,00%)             2015       2020        2025
+03  doy             2/1         int64               None      0 (0,00%)                1        183         366
+04  hour            3/2         int64               None      0 (0,00%)                0       11,5          23
+05  b_scalar        9/8         float64             999.9     352 (0,37%)            0,5        5,2        68,9
+06  bx_gse_gsm      13/12       float64             999.9     352 (0,37%)          -40,0        0,0        33,5
+07  by_gsm          16/15       float64             999.9     378 (0,39%)          -34,1       -0,1        67,6
+08  bz_gsm          17/16       float64             999.9     378 (0,39%)          -42,2       -0,1        31,3
+09  sigma_b_scalar  18/17       float64             999.9     352 (0,37%)            0,0        0,3        17,0
+10  sigma_bz        22/21       float64             999.9     352 (0,37%)            0,0        1,1        23,3
+11  proton_temp     23/22       float64             9999999.  758 (0,79%)          3.802     66.589   3.381.460
+12  proton_density  24/23       float64             999.9     852 (0,88%)            0,1        5,0       137,2
+13  vsw             25/24       float64             9999.     711 (0,74%)            256        405       1.092
+14  pdyn            29/28       float64             99.99     860 (0,89%)           0,04       1,66       55,89
+15  ey              36/35       float64             999.99    806 (0,84%)         -18,23       0,05       28,95
+16  plasma_beta     37/36       float64             999.99    973 (1,01%)           0,00       1,60      279,58
+17  alfven_mach     38/37       float64             999.9     929 (0,96%)            0,6        9,0       112,6
+18  kp_10           39/38       int64               99        0 (0,00%)                0         17          90
+19  sunspot_r       40/39       int64               999       0 (0,00%)                0         42         290
+20  dst             41/40       int64               99999     0 (0,00%)             -406         -8          71
+21  ae              42/41       int64               9999      0 (0,00%)                4        101       2.338
+22  f10_7           51/50       float64             999.9     48 (0,05%)            63,4       92,3       412,9
+----------------------------------------------------------------------------------------------------------------
+Catatan tabel: Indeks WORD(1b/0b) mengacu pada posisi kolom pada berkas mentah omni2_YYYY.dat (55 WORD).
+               Untuk timestamp_utc, kolom Min/Median/Maks diringkas ke tanggal kalender UTC (detail ISO-8601 di Bagian 3).
+
+3. SPESIFIKASI LENGKAP & DESKRIPSI FISIS PER KOLOM (22 KOLOM)
+----------------------------------------------------------------------------------------------------
+
+[01/22] timestamp_utc
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Turunan (Year + Decimal Day + Hour)
+  Indeks WORD (1b / 0b)  : 1-based = - (kolom turunan waktu) | 0-based = - | Indeks Parquet = 0
+  Format / Tipe Data     : ISO-8601 / datetime64[us, UTC]
+  Satuan                 : UTC
+  Kode Fill Value        : None
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 2015-01-01T00:00:00+00:00 | Median = 2020-07-01T23:30:00+00:00 | Maks = 2025-12-31T23:00:00+00:00
+  Deskripsi Fisis        : Penanda waktu observasi per jam dalam zona waktu UTC yang dibentuk dari
+                           kombinasi year, doy (1-based), dan hour (0-23 UTC). Digunakan sebagai
+                           indeks kronologis utama untuk pengurutan data dan pemisahan
+                           train/validation/test bebas kebocoran waktu.
+
+[02/22] year
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Year
+  Indeks WORD (1b / 0b)  : 1-based = 1 | 0-based = 0 | Indeks Parquet = 1
+  Format / Tipe Data     : I4 / int64
+  Satuan                 : tahun
+  Kode Fill Value        : None
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 2015 | Median = 2020 | Maks = 2025
+  Deskripsi Fisis        : Tahun kalender observasi dalam skala waktu UTC (2015 hingga 2025),
+                           mencakup fase penurunan Siklus Matahari ke-24, minimum surya 2019-2020,
+                           serta fase naik hingga puncak Siklus Matahari ke-25.
+
+[03/22] doy
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Decimal Day
+  Indeks WORD (1b / 0b)  : 1-based = 2 | 0-based = 1 | Indeks Parquet = 2
+  Format / Tipe Data     : I4 / int64
+  Satuan                 : hari (1 Jan = 1)
+  Kode Fill Value        : None
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 1 | Median = 183 | Maks = 366
+  Deskripsi Fisis        : Nomor urut hari dalam satu tahun kalender (Day of Year, berbasis 1; 1
+                           Januari = 1 hingga 365 atau 366 pada tahun kabisat 2016, 2020, dan 2024).
+
+[04/22] hour
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Hour
+  Indeks WORD (1b / 0b)  : 1-based = 3 | 0-based = 2 | Indeks Parquet = 3
+  Format / Tipe Data     : I3 / int64
+  Satuan                 : jam (0-23 UTC)
+  Kode Fill Value        : None
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 0 | Median = 11,5 | Maks = 23
+  Deskripsi Fisis        : Jam pengamatan rata-rata per jam dalam waktu Universal Coordinated Time
+                           (UTC), bernilai diskret dari 0 hingga 23.
+
+[05/22] b_scalar
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Field Magnitude Average |B|
+  Indeks WORD (1b / 0b)  : 1-based = 9 | 0-based = 8 | Indeks Parquet = 4
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : nT
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.080 (99,63%) | Fill = 352 (0,37%)
+  Statistik Nilai Valid  : Min = 0,5 | Median = 5,2 | Maks = 68,9
+  Deskripsi Fisis        : Rata-rata magnitudo skalar Medan Magnet Antarplanet (IMF), dihitung
+                           sebagai 1/N sum |B| dari pengukuran wahana antariksa di sekitar orbit
+                           Bumi (titik Lagrange L1 yang digeser waktu ke bow shock). Nilai tinggi
+                           menandakan kompresi angin surya saat lintasan CME atau CIR.
+
+[06/22] bx_gse_gsm
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Bx GSE, GSM
+  Indeks WORD (1b / 0b)  : 1-based = 13 | 0-based = 12 | Indeks Parquet = 5
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : nT
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.080 (99,63%) | Fill = 352 (0,37%)
+  Statistik Nilai Valid  : Min = -40,0 | Median = 0,0 | Maks = 33,5
+  Deskripsi Fisis        : Komponen radial (sumbu X, searah Bumi-Matahari) Medan Magnet Antarplanet
+                           (IMF) dalam sistem koordinat GSE dan GSM (identik karena sumbu X sama
+                           pada kedua sistem). Menunjukkan orientasi sektor magnetik menuju atau
+                           menjauhi Matahari.
+
+[07/22] by_gsm
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : By GSM
+  Indeks WORD (1b / 0b)  : 1-based = 16 | 0-based = 15 | Indeks Parquet = 6
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : nT
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.054 (99,61%) | Fill = 378 (0,39%)
+  Statistik Nilai Valid  : Min = -34,1 | Median = -0,1 | Maks = 67,6
+  Deskripsi Fisis        : Komponen timur-barat (sumbu Y) Medan Magnet Antarplanet (IMF) dalam
+                           sistem koordinat Geocentric Solar Magnetospheric (GSM). Memengaruhi
+                           asimetri arus Birkeland dan geometri rekoneksi magnetosfer.
+
+[08/22] bz_gsm
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Bz GSM
+  Indeks WORD (1b / 0b)  : 1-based = 17 | 0-based = 16 | Indeks Parquet = 7
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : nT
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.054 (99,61%) | Fill = 378 (0,39%)
+  Statistik Nilai Valid  : Min = -42,2 | Median = -0,1 | Maks = 31,3
+  Deskripsi Fisis        : Komponen utara-selatan (sumbu Z) Medan Magnet Antarplanet (IMF) dalam
+                           sistem koordinat GSM. Merupakan pendorong utama badai geomagnetik: nilai
+                           Bz negatif kuat (mengarah ke selatan) memicu rekoneksi magnetik efisien
+                           dengan medan magnet Bumi.
+
+[09/22] sigma_b_scalar
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : sigma|B|
+  Indeks WORD (1b / 0b)  : 1-based = 18 | 0-based = 17 | Indeks Parquet = 8
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : nT
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.080 (99,63%) | Fill = 352 (0,37%)
+  Statistik Nilai Valid  : Min = 0,0 | Median = 0,3 | Maks = 17,0
+  Deskripsi Fisis        : Simpangan baku RMS dari rata-rata magnitudo medan magnet (WORD 10) dalam
+                           jendela satu jam. Mengukur tingkat fluktuasi dan turbulensi amplitudo IMF
+                           di aliran angin surya.
+
+[10/22] sigma_bz
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : sigma Bz
+  Indeks WORD (1b / 0b)  : 1-based = 22 | 0-based = 21 | Indeks Parquet = 9
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : nT
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.080 (99,63%) | Fill = 352 (0,37%)
+  Statistik Nilai Valid  : Min = 0,0 | Median = 1,1 | Maks = 23,3
+  Deskripsi Fisis        : Simpangan baku RMS komponen Bz (GSE) dalam jendela satu jam.
+                           Menggambarkan intensitas fluktuasi atau gelombang Alfven pada arah utara-
+                           selatan IMF.
+
+[11/22] proton_temp
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Proton temperature
+  Indeks WORD (1b / 0b)  : 1-based = 23 | 0-based = 22 | Indeks Parquet = 10
+  Format / Tipe Data     : F9.0 / float64
+  Satuan                 : K (Kelvin)
+  Kode Fill Value        : 9999999.
+  Kelengkapan & Fill     : Valid = 95.674 (99,21%) | Fill = 758 (0,79%)
+  Statistik Nilai Valid  : Min = 3.802 | Median = 66.589 | Maks = 3.381.460
+  Deskripsi Fisis        : Suhu termal proton pada plasma angin surya dalam satuan Kelvin. Lonjakan
+                           suhu sering berkaitan dengan aliran angin surya cepat (high-speed stream)
+                           maupun selubung kejut (sheath) di depan lontaran massa korona (CME).
+
+[12/22] proton_density
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Proton Density
+  Indeks WORD (1b / 0b)  : 1-based = 24 | 0-based = 23 | Indeks Parquet = 11
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : N/cm^3
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 95.580 (99,12%) | Fill = 852 (0,88%)
+  Statistik Nilai Valid  : Min = 0,1 | Median = 5,0 | Maks = 137,2
+  Deskripsi Fisis        : Kerapatan jumlah proton dalam plasma angin surya (partikel per cm^3).
+                           Peningkatan densitas secara tajam menekan magnetopause Bumi dan sering
+                           memicu fase awal (storm sudden commencement) pada indeks Dst.
+
+[13/22] vsw
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Plasma (Flow) speed
+  Indeks WORD (1b / 0b)  : 1-based = 25 | 0-based = 24 | Indeks Parquet = 12
+  Format / Tipe Data     : F6.0 / float64
+  Satuan                 : km/s
+  Kode Fill Value        : 9999.
+  Kelengkapan & Fill     : Valid = 95.721 (99,26%) | Fill = 711 (0,74%)
+  Statistik Nilai Valid  : Min = 256 | Median = 405 | Maks = 1.092
+  Deskripsi Fisis        : Kecepatan aliran massa (bulk flow speed) plasma angin surya dalam km/s.
+                           Aliran cepat (> 500-700 km/s) memperkuat transfer energi ke magnetosfer
+                           dan memperbesar medan listrik konveksi antarplanet.
+
+[14/22] pdyn
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Flow Pressure
+  Indeks WORD (1b / 0b)  : 1-based = 29 | 0-based = 28 | Indeks Parquet = 13
+  Format / Tipe Data     : F6.2 / float64
+  Satuan                 : nPa
+  Kode Fill Value        : 99.99
+  Kelengkapan & Fill     : Valid = 95.572 (99,11%) | Fill = 860 (0,89%)
+  Statistik Nilai Valid  : Min = 0,04 | Median = 1,66 | Maks = 55,89
+  Deskripsi Fisis        : Tekanan dinamis (ram pressure) aliran angin surya dalam nanopascal (nPa),
+                           dihitung dari kerapatan proton dan kuadrat kecepatan aliran dengan faktor
+                           koreksi rasio alfa/proton. Mengontrol keseimbangan posisi magnetopause
+                           dan kompresi arus magnetopause.
+
+[15/22] ey
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Electric field
+  Indeks WORD (1b / 0b)  : 1-based = 36 | 0-based = 35 | Indeks Parquet = 14
+  Format / Tipe Data     : F7.2 / float64
+  Satuan                 : mV/m
+  Kode Fill Value        : 999.99
+  Kelengkapan & Fill     : Valid = 95.626 (99,16%) | Fill = 806 (0,84%)
+  Statistik Nilai Valid  : Min = -18,23 | Median = 0,05 | Maks = 28,95
+  Deskripsi Fisis        : Medan listrik konveksi antarplanet arah senja-fajar (dawn-to-dusk) yang
+                           diturunkan dari -[Vsw (km/s) * Bz_GSM (nT)] * 10^-3 dalam mV/m. Nilai
+                           positif besar mencerminkan laju injeksi energi kuat ke arus cincin
+                           magnetosfer.
+
+[16/22] plasma_beta
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Plasma beta
+  Indeks WORD (1b / 0b)  : 1-based = 37 | 0-based = 36 | Indeks Parquet = 15
+  Format / Tipe Data     : F7.2 / float64
+  Satuan                 : dimensionless
+  Kode Fill Value        : 999.99
+  Kelengkapan & Fill     : Valid = 95.459 (98,99%) | Fill = 973 (1,01%)
+  Statistik Nilai Valid  : Min = 0,00 | Median = 1,60 | Maks = 279,58
+  Deskripsi Fisis        : Rasio antara tekanan termal plasma dan tekanan magnetik (tak berdimensi),
+                           dihitung dari [(T*4,16/10^5) + 5,34] * Np / B^2. Nilai beta sangat rendah
+                           (< 0,1) sering menandai inti awan magnetik (magnetic cloud) pada ICME.
+
+[17/22] alfven_mach
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Alfven mach number
+  Indeks WORD (1b / 0b)  : 1-based = 38 | 0-based = 37 | Indeks Parquet = 16
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : dimensionless
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 95.503 (99,04%) | Fill = 929 (0,96%)
+  Statistik Nilai Valid  : Min = 0,6 | Median = 9,0 | Maks = 112,6
+  Deskripsi Fisis        : Bilangan Mach Alfven (Ma), yaitu rasio kecepatan aliran angin surya
+                           terhadap kecepatan gelombang Alfven lokal. Penurunan Ma memengaruhi
+                           efisiensi kopling energi dan geometri kejut busur di magnetopause.
+
+[18/22] kp_10
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : Kp
+  Indeks WORD (1b / 0b)  : 1-based = 39 | 0-based = 38 | Indeks Parquet = 17
+  Format / Tipe Data     : I3 / int64
+  Satuan                 : Kp*10 (mis. 3+=33, 9o=90)
+  Kode Fill Value        : 99
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 0 | Median = 17 | Maks = 90
+  Deskripsi Fisis        : Indeks aktivitas geomagnetik planetar Kp berskala 10 kali (resolusi dasar
+                           3-jaman yang diulang per jam oleh OMNI2, misal 0o = 0, 3+ = 33, 9o = 90).
+                           Mengukur gangguan geomagnetik global di lintang menengah.
+
+[19/22] sunspot_r
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : R
+  Indeks WORD (1b / 0b)  : 1-based = 40 | 0-based = 39 | Indeks Parquet = 18
+  Format / Tipe Data     : I4 / int64
+  Satuan                 : jumlah (SILSO v2)
+  Kode Fill Value        : 999
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 0 | Median = 42 | Maks = 290
+  Deskripsi Fisis        : Bilangan bintik matahari harian internasional versi baru (SILSO version
+                           2) yang direpetisi per jam. Merepresentasikan tingkat aktivitas magnetik
+                           fotosfer Matahari dalam siklus 11-tahunan.
+
+[20/22] dst
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : DST Index
+  Indeks WORD (1b / 0b)  : 1-based = 41 | 0-based = 40 | Indeks Parquet = 19
+  Format / Tipe Data     : I6 / int64
+  Satuan                 : nT
+  Kode Fill Value        : 99999
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = -406 | Median = -8 | Maks = 71
+  Deskripsi Fisis        : Indeks Disturbance Storm-Time (Dst) per jam dari WDC Kyoto (nT), mengukur
+                           depresi komponen horizontal medan magnet Bumi di ekuator akibat penguatan
+                           arus cincin magnetosfer. Menjadi variabel target utama klasifikasi
+                           keparahan badai geomagnetik.
+
+[21/22] ae
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : AE-index
+  Indeks WORD (1b / 0b)  : 1-based = 42 | 0-based = 41 | Indeks Parquet = 20
+  Format / Tipe Data     : I5 / int64
+  Satuan                 : nT
+  Kode Fill Value        : 9999
+  Kelengkapan & Fill     : Valid = 96.432 (100,00%) | Fill = 0 (0,00%)
+  Statistik Nilai Valid  : Min = 4 | Median = 101 | Maks = 2.338
+  Deskripsi Fisis        : Indeks Auroral Electrojet (AE) per jam dari WDC Kyoto (nT) yang
+                           mencerminkan intensitas arus elektrojet di zona aurora lintang tinggi
+                           akibat substorm dan pelepasan energi di ekor magnetosfer.
+
+[22/22] f10_7
+----------------------------------------------------------------------------------------------------
+  Label Resmi omni2.text : f10.7_index
+  Indeks WORD (1b / 0b)  : 1-based = 51 | 0-based = 50 | Indeks Parquet = 21
+  Format / Tipe Data     : F6.1 / float64
+  Satuan                 : sfu (10^-22 W/m^2/Hz)
+  Kode Fill Value        : 999.9
+  Kelengkapan & Fill     : Valid = 96.384 (99,95%) | Fill = 48 (0,05%)
+  Statistik Nilai Valid  : Min = 63,4 | Median = 92,3 | Maks = 412,9
+  Deskripsi Fisis        : Fluks radio surya harian pada panjang gelombang 10,7 cm (2800 MHz) dalam
+                           satuan Solar Flux Unit (sfu). Menjadi proksi standar intensitas radiasi
+                           ekstrem ultraviolet (EUV) Matahari dan kondisi termal termosfer/ionosfer.
+
+4. DEFINISI TARGET KELAS DST & RINCIAN SPLIT KRONOLOGIS
+----------------------------------------------------------------------------------------------------
+Klasifikasi keparahan badai geomagnetik didasarkan pada nilai indeks Dst (nT) ke dalam 4 kelas:
+  Valid Dst (dst != 99999) : 96.432 baris (100,00%)
+  Fill Dst  (dst == 99999) : 0 baris (0,00%)
+
+ID  Kelas      Ambang Batas Dst           Jumlah Jam   Persentase
+-----------------------------------------------------------------
+0   Quiet      Dst > -30 nT                   85.725       88,90%
+1   Minor      -50 < Dst <= -30 nT             7.619        7,90%
+2   Moderate   -100 < Dst <= -50 nT            2.694        2,79%
+3   Severe     Dst <= -100 nT                    394        0,41%
+-----------------------------------------------------------------
+-   Total      Seluruh Data Valid             96.432      100,00%
+
+Distribusi Kelas Dst per Split Kronologis (Bebas Kebocoran Waktu / Tanpa Random Split):
+Split (Periode)            Total   %Data     Quiet (n / %)   Minor (n / %)  Moderate (n / %)  Severe (n / %)
+------------------------------------------------------------------------------------------------------------
+Train (2015-2021)         61.368  63,64%   55.666 (90,71%)   4.339 (7,07%)     1.237 (2,02%)     126 (0,21%)
+Validation (2022-2023)    17.520  18,17%   15.394 (87,87%)   1.552 (8,86%)       510 (2,91%)      64 (0,37%)
+Test (2024-2025)          17.544  18,19%   14.665 (83,59%)   1.728 (9,85%)       947 (5,40%)     204 (1,16%)
+Total (2015-2025)         96.432 100,00%   85.725 (88,90%)   7.619 (7,90%)     2.694 (2,79%)     394 (0,41%)
+------------------------------------------------------------------------------------------------------------
+Verifikasi peristiwa ekstrem pada Test Set (Badai G5 Mei 2024):
+  Puncak minimum Dst tercatat -406 nT pada 2024-05-11T02:00:00+00:00 dengan nilai konkuren
+  bz_gsm = -20,5 nT, vsw = 738 km/s, kp_10 = 90, pdyn = 48,76 nPa, ey = 15,13 mV/m, ae = 1.014 nT.
+
+5. FITUR TURUNAN YANG DIRENCANAKAN (BELUM DIBUAT)
+----------------------------------------------------------------------------------------------------
+Fitur di bawah ini BELUM ada pada dataset interim (omni2_raw_2015_2025.parquet) dan akan
+dibangun pada tahap pra-pemrosesan serta rekayasa fitur secara kronologis (anti-leakage)
+setelah konversi fill value ke NaN dan interpolasi linear terbatas (celah <= 6 jam):
+
+  [A] Fitur Time-Lag (t-1, t-3, t-6, t-12 jam) untuk 5 variabel kunci:
+      - bz_gsm : bz_gsm_lag1h, bz_gsm_lag3h, bz_gsm_lag6h, bz_gsm_lag12h
+      - vsw    : vsw_lag1h, vsw_lag3h, vsw_lag6h, vsw_lag12h
+      - pdyn   : pdyn_lag1h, pdyn_lag3h, pdyn_lag6h, pdyn_lag12h
+      - ey     : ey_lag1h, ey_lag3h, ey_lag6h, ey_lag12h
+      - dst    : dst_lag1h, dst_lag3h, dst_lag6h, dst_lag12h
+
+  [B] Fitur Gradien Temporal (Perubahan Antar-Jam):
+      - delta_bz  : Laju perubahan komponen Bz GSM terhadap waktu sebelumnya (bz_gsm(t) - bz_gsm(t-1)).
+      - delta_dst : Laju perubahan indeks Dst terhadap waktu sebelumnya (dst(t) - dst(t-1)).
+
+  [C] Fitur Statistik Jendela Bergulir Kausal (Rolling Window 6 Jam, [t-5 .. t]):
+      - rolling_min_bz_6h   : Nilai minimum bz_gsm selama 6 jam terakhir hingga waktu t.
+      - rolling_mean_vsw_6h : Nilai rata-rata vsw selama 6 jam terakhir hingga waktu t.
+
+  [D] Flag Kualitas Sensor:
+      - missing_flag : Indikator biner (0/1) yang menandai apakah observasi pada jam t atau
+                       jendela fitur terkait berasal dari hasil interpolasi celah <= 6 jam.
+
+  [E] Variabel Target Prediksi Horizon Masa Depan:
+      - dst_class_t+3 : Kelas intensitas badai Dst pada horizon 3 jam ke depan (t+3).
+      - dst_class_t+6 : Kelas intensitas badai Dst pada horizon 6 jam ke depan (t+6).
+                        Keduanya menggunakan skema 4 kelas (0=Quiet, 1=Minor, 2=Moderate, 3=Severe).
+
+====================================================================================================
+Akhir Berkas - data/kamus_data.txt
+====================================================================================================

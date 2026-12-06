@@ -1,0 +1,6 @@
+data/raw/*.dat
+data/interim/*.csv
+__pycache__/
+*.pyc
+~$*
+.venv/
