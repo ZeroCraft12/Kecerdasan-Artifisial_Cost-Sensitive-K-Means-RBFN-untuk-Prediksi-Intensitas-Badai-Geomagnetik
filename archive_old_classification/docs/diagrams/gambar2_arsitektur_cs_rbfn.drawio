@@ -1,13 +1,13 @@
 <mxfile host="app.diagrams.net" agent="Antigravity" version="24.0.0">
   <diagram id="arsitektur-cs-rbfn" name="Arsitektur CS-RBFN">
-    <mxGraphModel dx="1150" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="570" math="0" shadow="0">
+    <mxGraphModel dx="1150" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="570" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
 
         <!-- Judul -->
         <mxCell id="title" value="Arsitektur Cost-Sensitive K-Means RBFN (CS-RBFN)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="150" y="14" width="760" height="36" as="geometry"/>
+          <mxGeometry x="180" y="14" width="760" height="36" as="geometry"/>
         </mxCell>
 
         <!-- Input x -->
@@ -37,45 +37,44 @@
 
         <!-- Lapisan 2 Container -->
         <mxCell id="layer2_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.8;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
-          <mxGeometry x="510" y="96" width="235" height="420" as="geometry"/>
+          <mxGeometry x="510" y="90" width="275" height="432" as="geometry"/>
         </mxCell>
         <mxCell id="layer2_hdr" value="&lt;b&gt;Lapisan 2: Lapisan Output&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=15;fontColor=#134E4A;" vertex="1" parent="1">
-          <mxGeometry x="518" y="104" width="220" height="28" as="geometry"/>
+          <mxGeometry x="520" y="98" width="255" height="28" as="geometry"/>
         </mxCell>
 
         <mxCell id="l2_ridge" value="&lt;b&gt;Weighted Ridge /&lt;br&gt;Cost-Sensitive Adaline&lt;/b&gt;&lt;br&gt;&lt;br&gt;W* = (&amp;Phi;&lt;sup&gt;T&lt;/sup&gt;C&amp;Phi; + &amp;lambda;I)&lt;sup&gt;-1&lt;/sup&gt;&amp;Phi;&lt;sup&gt;T&lt;/sup&gt;CY&lt;br&gt;z(x) = W&lt;sup&gt;T&lt;/sup&gt;&amp;Phi;(x)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#CCFBF1;strokeColor=#0F766E;strokeWidth=2.2;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="526" y="148" width="203" height="174" as="geometry"/>
+          <mxGeometry x="526" y="140" width="243" height="170" as="geometry"/>
         </mxCell>
 
-        <mxCell id="l2_cost" value="&lt;b&gt;Matriks Biaya C&lt;/b&gt;&lt;br&gt;Penalti asimetris kelas:&lt;br&gt;c = (1, 3, 8, 20)&lt;br&gt;(Quiet=1, Minor=3,&lt;br&gt;Moderate=8, Severe=20)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="526" y="360" width="203" height="136" as="geometry"/>
+        <mxCell id="l2_cost" value="&lt;b&gt;Matriks Biaya C&lt;/b&gt;&lt;br&gt;Bobot awal c&lt;sub&gt;y&lt;/sub&gt; = &amp;radic;(n&lt;sub&gt;Quiet&lt;/sub&gt; / n&lt;sub&gt;y&lt;/sub&gt;):&lt;br&gt;c = (1,00; 3,58; 6,71; 21,02)&lt;br&gt;(Quiet=1,00; Weak=3,58;&lt;br&gt;Moderate=6,71; Intense=21,02)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="526" y="348" width="243" height="156" as="geometry"/>
         </mxCell>
 
         <!-- Skor 4 Kelas & Argmax / Threshold -->
         <mxCell id="skor_4" value="&lt;b&gt;Skor 4 Kelas&lt;/b&gt;&lt;br&gt;z&lt;sub&gt;0&lt;/sub&gt;, z&lt;sub&gt;1&lt;/sub&gt;, z&lt;sub&gt;2&lt;/sub&gt;, z&lt;sub&gt;3&lt;/sub&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="774" y="190" width="120" height="90" as="geometry"/>
+          <mxGeometry x="814" y="190" width="120" height="90" as="geometry"/>
         </mxCell>
 
         <mxCell id="argmax" value="&lt;b&gt;Argmax /&lt;br&gt;Threshold&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="774" y="320" width="120" height="84" as="geometry"/>
+          <mxGeometry x="814" y="320" width="120" height="84" as="geometry"/>
         </mxCell>
 
         <!-- 4 Output Classes -->
         <mxCell id="cls_quiet" value="&lt;b&gt;Quiet&lt;/b&gt;&lt;br&gt;Dst &gt; -30 nT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14;fontColor=#064E3B;spacing=4;" vertex="1" parent="1">
-          <mxGeometry x="926" y="140" width="120" height="58" as="geometry"/>
+          <mxGeometry x="966" y="140" width="138" height="58" as="geometry"/>
         </mxCell>
-        <mxCell id="cls_minor" value="&lt;b&gt;Minor&lt;/b&gt;&lt;br&gt;-50 &lt; Dst &amp;le; -30" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEF9C3;strokeColor=#A16207;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14;fontColor=#713F12;spacing=4;" vertex="1" parent="1">
-          <mxGeometry x="926" y="218" width="120" height="58" as="geometry"/>
+        <mxCell id="cls_weak" value="&lt;b&gt;Weak&lt;/b&gt;&lt;br&gt;-50 &lt; Dst &amp;le; -30 nT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEF9C3;strokeColor=#A16207;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14;fontColor=#713F12;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="966" y="218" width="138" height="58" as="geometry"/>
         </mxCell>
-        <mxCell id="cls_mod" value="&lt;b&gt;Moderate&lt;/b&gt;&lt;br&gt;-100 &lt; Dst &amp;le; -50" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFEDD5;strokeColor=#C2410C;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14;fontColor=#7C2D12;spacing=4;" vertex="1" parent="1">
-          <mxGeometry x="926" y="296" width="120" height="58" as="geometry"/>
+        <mxCell id="cls_mod" value="&lt;b&gt;Moderate&lt;/b&gt;&lt;br&gt;-100 &lt; Dst &amp;le; -50 nT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFEDD5;strokeColor=#C2410C;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14;fontColor=#7C2D12;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="966" y="296" width="138" height="58" as="geometry"/>
         </mxCell>
-        <mxCell id="cls_sev" value="&lt;b&gt;Severe&lt;/b&gt;&lt;br&gt;Dst &amp;le; -100 nT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=2;fontFamily=Helvetica;fontSize=14;fontColor=#7F1D1D;spacing=4;" vertex="1" parent="1">
-          <mxGeometry x="926" y="374" width="120" height="58" as="geometry"/>
+        <mxCell id="cls_intense" value="&lt;b&gt;Intense&lt;/b&gt;&lt;br&gt;Dst &amp;le; -100 nT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=2;fontFamily=Helvetica;fontSize=14;fontColor=#7F1D1D;spacing=4;" vertex="1" parent="1">
+          <mxGeometry x="966" y="374" width="138" height="58" as="geometry"/>
         </mxCell>
 
         <!-- Edges -->
-        <!-- Input x -> K-Means (dashed, training) and -> Phi_j(x) (solid) -->
         <mxCell id="e_x_km" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.6;dashed=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="input_x" target="l1_kmeans">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
@@ -93,7 +92,6 @@
           </mxGeometry>
         </mxCell>
 
-        <!-- Internal L1 arrows -->
         <mxCell id="e_km_sig" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#3730A3;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="l1_kmeans" target="l1_sigma">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
@@ -101,61 +99,56 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <!-- Phi(x) -> Weighted Ridge -->
         <mxCell id="e_phi_ridge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="l1_phi" target="l2_ridge">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="495" y="440"/>
-              <mxPoint x="495" y="235"/>
+              <mxPoint x="495" y="225"/>
             </Array>
           </mxGeometry>
         </mxCell>
 
-        <!-- Cost matrix C -> Weighted Ridge -->
         <mxCell id="e_c_ridge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#B45309;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="l2_cost" target="l2_ridge">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <!-- Weighted Ridge -> Skor 4 Kelas -->
         <mxCell id="e_ridge_skor" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="l2_ridge" target="skor_4">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <!-- Skor 4 Kelas -> Argmax / Threshold -->
         <mxCell id="e_skor_arg" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="skor_4" target="argmax">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <!-- Argmax -> 4 Classes -->
         <mxCell id="e_arg_q" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="argmax" target="cls_quiet">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="910" y="362"/>
-              <mxPoint x="910" y="169"/>
+              <mxPoint x="950" y="362"/>
+              <mxPoint x="950" y="169"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_arg_m" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="argmax" target="cls_minor">
+        <mxCell id="e_arg_w" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="argmax" target="cls_weak">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="910" y="362"/>
-              <mxPoint x="910" y="247"/>
+              <mxPoint x="950" y="362"/>
+              <mxPoint x="950" y="247"/>
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_arg_mod" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="argmax" target="cls_mod">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="910" y="362"/>
-              <mxPoint x="910" y="325"/>
+              <mxPoint x="950" y="362"/>
+              <mxPoint x="950" y="325"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_arg_sev" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="argmax" target="cls_sev">
+        <mxCell id="e_arg_int" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="argmax" target="cls_intense">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="910" y="362"/>
-              <mxPoint x="910" y="403"/>
+              <mxPoint x="950" y="362"/>
+              <mxPoint x="950" y="403"/>
             </Array>
           </mxGeometry>
         </mxCell>

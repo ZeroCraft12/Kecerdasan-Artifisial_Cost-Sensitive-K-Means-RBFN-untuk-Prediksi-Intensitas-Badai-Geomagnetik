@@ -1,17 +1,17 @@
-# Perancangan Cost-Sensitive K-Means RBFN (CS-RBFN) dari Nol untuk Prediksi Intensitas Badai Geomagnetik Berbasis Data Angin Surya NASA OMNI2
+# Prediksi Badai Geomagnetik Menggunakan Linear Regression dan Random Forest Regressor Berbasis Fitur Lag Solar Wind
 
 Project Akhir Mata Kuliah **Kecerdasan Artifisial** (Semester Gasal 2026/2027)  
 Program Studi S1 Sains Data, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Negeri Surabaya
 
 **Dosen Pengampu:** Dr. Heri Purnawan, S.Si., M.Si.
 
-**Status:** Tahap Proposal (Akuisisi & Audit Data Mentah NASA OMNI2 2015-2025, Kamus Data, Diagram Arsitektur & Alir, serta Proposal Resmi Selesai)
+**Ringkasan Proyek:** Peramalan kontinu indeks badai geomagnetik **Disturbance Storm-Time (`Dst`)** pada horizon **1 hingga 6 jam ke depan (`t+1` s.d. `t+6` jam)** menggunakan strategi *direct multi-horizon* dari data observasi angin surya per jam **NASA SPDF OMNI2 (2015-2025)**. Seluruh alur dijalankan secara kronologis tanpa kebocoran data (*anti-leakage*) untuk membandingkan tiga model terkunci: **Persistence Baseline**, **Linear Regression**, dan **Random Forest Regressor**.
 
 ## Anggota Tim
 
-1. **Fathan Faqrurozi** (NIM `2501554107`): Jalur A (Data engineering OMNI2 2015-2025, pembersihan dan rekayasa fitur lag, EDA, serta pemetaan topologi SOM).
-2. **Najwan Farhan Kusuma** (NIM `2501554045`): Jalur B (Desain dan implementasi CS-RBFN dari nol, uji ablasi V0-V3, 5 model kuliah, 3 model GBDT, dan analisis SHAP).
-3. **Muhammad Irfan Pratama** (NIM `2501554135`): Jalur C (Pelatihan MLP, TabNet, dan FT-Transformer pada GPU, uji statistik Friedman-Nemenyi, studi kasus badai Mei 2024, dan integrasi akhir).
+1. **Fathan Faqrurozi** (NIM `25031554107`) - Jalur A: Data engineering OMNI2 (2015-2025), pembersihan *fill value*, rekayasa 53 fitur kausal & *lag*, split kronologis, EDA (`Dst` vs `Kp`), diagnosis VIF, serta uji ablasi tanpa `Dst`.
+2. **Najwan Farhan Kusuma** (NIM `25031554045`) - Jalur B: Implementasi *direct multi-horizon* (`h = 1..6` jam) untuk `Persistence Baseline` dan `Linear Regression`, tuning sistematis `Random Forest Regressor` pada *Validation Set* (2022-2023), dan audit efisiensi komputasi.
+3. **Muhammad Irfan Pratama** (NIM `25031554135`) - Jalur C: Evaluasi *Test Set* (2024-2025) mencakup metrik Global, *Storm-Only* (`25` episode), evaluasi berstrata Gonzalez & rezim *Extreme* (`< -234 nT`), *24h Block Bootstrap 95% CI*, studi kasus badai Mei & Oktober 2024, interpretabilitas fitur, serta integrasi dokumentasi.
 
 ## Struktur Repositori
 
@@ -19,24 +19,71 @@ Program Studi S1 Sains Data, Fakultas Matematika dan Ilmu Pengetahuan Alam, Univ
 KA_UAS/
 ├── data/
 │   ├── raw/                  # Dokumentasi omni2.text (berkas .dat diabaikan oleh .gitignore)
-│   ├── interim/              # omni2_raw_2015_2025.parquet & raw_data_audit.md (.csv diabaikan)
-│   └── kamus_data.txt        # Kamus data lengkap 22 kolom, kelas Dst, & rencana fitur turunan
-├── docs/
-│   ├── diagrams/             # gambar1_diagram_alir (.drawio/.png) & gambar2_arsitektur_cs_rbfn (.drawio/.png)
-│   └── proposal/             # Proposal_Project_Akhir_KA_CS-RBFN.docx & .pdf
+│   ├── interim/              # omni2_raw_2015_2025.parquet & raw_data_audit.md
+│   └── kamus_data.txt        # Spesifikasi 22 kolom OMNI2, 53 fitur kausal, & 6 target Dst
+├── src/
+│   ├── config.py             # Path proyek, fill values NASA, batas split, & grup fitur
+│   ├── data_prep.py          # Pembersihan anti-leakage, interpolasi <=6 jam, 53 fitur, StandardScaler, EDA
+│   ├── models.py             # VIF, Linear Regression, tuning & training Random Forest, ablasi, efisiensi
+│   ├── evaluation.py         # Global, Storm-Only, Stratified, Block Bootstrap 95% CI, & studi kasus 2024
+│   └── plotting.py           # Generator 8 grafik evaluasi 300 DPI
 ├── scripts/
-│   └── fetch_and_parse_omni2.py
-├── konteks_projek_lengkap_cs_rbfn_badai_geomagnetik.md
+│   ├── fetch_and_parse_omni2.py  # Unduh & parsing idempoten data NASA SPDF OMNI2 (2015-2025)
+│   ├── run_pipeline.py           # Eksekusi end-to-end pipeline regresi Dst 1-6 jam
+│   └── build_docs.py             # Generator Proposal & Pembagian Tugas (.docx + .pdf)
+├── notebooks/
+│   └── 01_master_dst_forecasting_pipeline.ipynb  # Master notebook tereksekusi (0 galat)
+├── artifacts/
+│   ├── tables/               # 18 berkas CSV (EDA, VIF, metrik, Bootstrap CI, ablasi, studi kasus)
+│   ├── figures/              # 8 grafik PNG 300 DPI (fig01 s.d. fig08)
+│   └── models/               # Model terlatih (.joblib) & standard_scaler.joblib
+├── docs/
+│   ├── diagrams/             # gambar1_arsitektur_multi_horizon & gambar2_diagram_alir (.drawio/.png)
+│   ├── proposal/             # Proposal_Project_Akhir_KA_Dst_Forecasting.{docx,pdf}
+│   └── Pembagian_Tugas_Project_Akhir_KA.{docx,pdf}
+├── konteks_projek_regresi_dst_solar_wind.md
 ├── README.md
 └── .gitignore
 ```
 
-## Cara Mereproduksi Data Mentah
+## Ringkasan Hasil Evaluasi Test Set (2024-2025, `n = 17.317` Jam)
 
-Pastikan Python 3.10+ bersama pustaka `requests`, `pandas`, `numpy`, dan `pyarrow` telah terpasang, lalu jalankan:
+Sumber angka: [`artifacts/tables/metrics_global_test.csv`](artifacts/tables/metrics_global_test.csv), [`artifacts/tables/metrics_storm_only_test.csv`](artifacts/tables/metrics_storm_only_test.csv), dan [`artifacts/tables/metrics_stratified_test.csv`](artifacts/tables/metrics_stratified_test.csv).
 
-```bash
-python scripts/fetch_and_parse_omni2.py
-```
+| Horizon | Model | Global MAE (nT) | Global RMSE (nT) | Global R2 | Storm-Only RMSE (nT) | Extreme `< -234 nT` RMSE (nT) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`t+1`** | Persistence Baseline | 3,38 | 5,56 | 0,958 | 12,20 | 37,62 |
+| **`t+1`** | **Linear Regression** | **2,75** | **4,38** | **0,974** | **9,23** | **33,17** |
+| **`t+1`** | Random Forest Regressor | 3,10 | 7,47 | 0,924 | 20,52 | 133,24 |
+| **`t+3`** | Persistence Baseline | 6,76 | 11,31 | 0,825 | 25,99 | 79,41 |
+| **`t+3`** | **Linear Regression** | **6,16** | **9,81** | **0,869** | **21,68** | **79,93** |
+| **`t+3`** | Random Forest Regressor | 6,52 | 11,87 | 0,808 | 29,22 | 162,10 |
+| **`t+6`** | Persistence Baseline | 9,54 | 16,69 | 0,620 | 40,95 | 160,89 |
+| **`t+6`** | **Linear Regression** | **8,62** | **14,33** | **0,719** | **33,85** | **136,74** |
+| **`t+6`** | Random Forest Regressor | 8,87 | 15,44 | 0,675 | 37,53 | 191,24 |
 
-Skrip akan mengunduh `omni2.text` dan `omni2_2015.dat` s.d. `omni2_2025.dat` secara idempoten dari NASA SPDF, memvalidasi 55 kolom mentah, mengekstrak 21 variabel terpilih (`96.432` baris, `0` duplikat), mengekspor dataset interim ke `data/interim/`, serta menghasilkan laporan audit di `data/interim/raw_data_audit.md`.
+**Temuan Kunci:**
+* `Linear Regression` konsisten mencatat galat terendah secara Global dan *Storm-Only* pada seluruh horizon `h = 1..6` jam, serta mampu melakukan **ekstrapolasi** hingga puncak Badai G5 Mei 2024 (`-406 nT`, prediksi minimum LR `-442,00 nT` di `h=1`).
+* `Random Forest Regressor` lebih unggul pada badai skala menengah (`Moderate: -100 < Dst <= -50 nT`) untuk `h = 2..6` jam (misalnya `h=3`: RMSE `15,03` vs `15,52`), namun tersaturasi pada batas minimum data latih (`-234 nT`; `min_pred` RF hanya `-194,69 nT` di `h=1`), sehingga mengalami galat besar pada 33 jam ekstrem Siklus Matahari ke-25.
+
+## Cara Menjalankan Proyek
+
+Pastikan Python 3.10+ beserta pustaka `numpy`, `pandas`, `pyarrow`, `scikit-learn`, `matplotlib`, `seaborn`, `scipy`, `joblib`, `requests`, `jupyter`, dan `python-docx` telah terpasang.
+
+1. **(Opsional) Mengunduh & mem-parsing ulang data mentah NASA OMNI2:**
+   ```bash
+   python scripts/fetch_and_parse_omni2.py
+   ```
+2. **Menjalankan seluruh pipeline pelatihan, tuning, evaluasi, & pembuatan grafik:**
+   ```bash
+   python scripts/run_pipeline.py
+   ```
+   *(Gunakan `python scripts/run_pipeline.py --use-cached-rf` untuk mempercepat eksekusi ulang evaluasi & grafik memakai model Random Forest yang sudah tersimpan di `artifacts/models/`.)*
+3. **Menjalankan ulang Master Notebook secara non-interaktif:**
+   ```bash
+   python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/01_master_dst_forecasting_pipeline.ipynb
+   ```
+4. **Membangun ulang dokumen Proposal dan Pembagian Tugas (`.docx` dan `.pdf`):**
+   ```bash
+   python scripts/build_docs.py
+   ```

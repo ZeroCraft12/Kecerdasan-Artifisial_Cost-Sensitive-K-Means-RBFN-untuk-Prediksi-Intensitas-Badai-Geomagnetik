@@ -1,0 +1,110 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.0.0">
+  <diagram id="diagram-alir-pelaksanaan-ka" name="Diagram Alir Pelaksanaan">
+    <mxGraphModel dx="960" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Judul & Subjudul -->
+        <mxCell id="title" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Diagram Alir Pelaksanaan Project&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#334155&quot; style=&quot;font-size: 13px;&quot;&gt;Prediksi Badai Geomagnetik Menggunakan Linear Regression dan Random Forest Regressor Berbasis Fitur Lag Solar Wind&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="16" width="900" height="56" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 1 -->
+        <mxCell id="s1" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;1. Akuisisi &amp;amp; Audit Data NASA SPDF OMNI2 (2015-2025)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Data resolusi per jam sebanyak 96.432 baris x 22 kolom (tanpa duplikasi, rentang waktu UTC utuh)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="92" width="760" height="68" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 2 -->
+        <mxCell id="s2" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;2. Pembersihan Data&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Konversi fill value NASA menjadi NaN, pembuatan fitur biner missing_flag, &amp;amp; interpolasi linear terbatas &amp;le; 6 jam" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="186" width="760" height="68" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 3 -->
+        <mxCell id="s3" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;3. Split Kronologis Anti-Leakage&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Train: 2015-2021 (61.368 jam)   |   Validation: 2022-2023 (17.520 jam)   |   Test: 2024-2025 (17.544 jam)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F0F9FF;strokeColor=#0369A1;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="280" width="760" height="68" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 4 -->
+        <mxCell id="s4" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;4. Rekayasa Fitur Lag &amp;amp; Fitur Fisika Solar Wind + Target Langsung&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Fitur lag historis (t-1 s.d. t-12), turunan fisika angin surya (Bz, Vsw, Ey, Pdyn, B, rolling, fungsi kopling),&lt;br&gt;serta pembentukan target langsung kontinu Dst(t+1..t+6)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="374" width="760" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 5a & 5b -->
+        <mxCell id="s5a" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;5a. Penskalaan StandardScaler&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Fit hanya pada Train (2015-2021),&lt;br&gt;lalu transformasi ke Train, Validation, &amp;amp; Test" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F0F9FF;strokeColor=#0369A1;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="490" width="415" height="84" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s5b" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;5b. EDA Deret Waktu (Dst vs Kp)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Perbandingan resolusi per jam Dst vs blok 3 jam Kp,&lt;br&gt;serta audit nilai ekstrem lintas split" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.8;dashed=1;dashPattern=6 4;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="505" y="490" width="395" height="84" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 6: Pemodelan Direct Multi-Horizon (Container + 3 Model Terkunci) -->
+        <mxCell id="s6_box" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="60" y="610" width="840" height="184" as="geometry"/>
+        </mxCell>
+        <mxCell id="s6_hdr" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;6. Pemodelan Direct Multi-Horizon (6 Model Terpisah untuk h = 1, 2, 3, 4, 5, 6 jam)&lt;/font&gt;&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontColor=#78350F;" vertex="1" parent="1">
+          <mxGeometry x="80" y="618" width="800" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s6a" value="&lt;b&gt;Persistence Baseline&lt;/b&gt;&lt;br&gt;Dst_hat(t+h) = Dst(t)&lt;br&gt;&lt;font color=&quot;#334155&quot; style=&quot;font-size: 12px;&quot;&gt;Acuan dasar tanpa parameter latih&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="80" y="656" width="248" height="118" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s6b" value="&lt;b&gt;Linear Regression&lt;/b&gt;&lt;br&gt;Koefisien terstandardisasi&lt;br&gt;&lt;font color=&quot;#1E3A8A&quot; style=&quot;font-size: 12px;&quot;&gt;Mampu ekstrapolasi nilai ekstrem&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="356" y="656" width="248" height="118" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s6c" value="&lt;b&gt;Random Forest Regressor&lt;/b&gt;&lt;br&gt;Tuning hiperparameter di Validation&lt;br&gt;&lt;font color=&quot;#065F46&quot; style=&quot;font-size: 12px;&quot;&gt;Non-linear; terbatas di rentang latih&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#DCFCE7;strokeColor=#047857;strokeWidth=1.8;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="632" y="656" width="248" height="118" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 7 -->
+        <mxCell id="s7" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;7. Evaluasi Komprehensif di Test Set (2024-2025)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Metrik Global &amp;amp; Storm-Only (MAE, RMSE, R2), Evaluasi Berstrata menurut intensitas badai,&lt;br&gt;serta uji ketidakpastian Block Bootstrap 95% CI" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="832" width="760" height="84" as="geometry"/>
+        </mxCell>
+
+        <!-- Langkah 8 -->
+        <mxCell id="s8" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;8. Studi Kasus Badai Ekstrem 2024, Interpretabilitas Fitur, &amp;amp; Laporan Akhir&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Analisis badai Mei 2024 (-406 nT) &amp;amp; Okt 2024 (-333 nT), interpretabilitas kontribusi fitur,&lt;br&gt;serta penyusunan proposal, dokumentasi, dan laporan hasil akhir" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF2FF;strokeColor=#4338CA;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="952" width="760" height="92" as="geometry"/>
+        </mxCell>
+
+        <!-- Panah Konektor -->
+        <mxCell id="e1_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- s4 -> s5a & s5b -->
+        <mxCell id="e4_5a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.22;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#0369A1;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s4" target="s5a">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4_5b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.79;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#475569;strokeWidth=1.6;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;" edge="1" parent="1" source="s4" target="s5b">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- s5a -> s6_box & s5b -> s6_box -->
+        <mxCell id="e5a_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.247;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#0369A1;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="s5a" target="s6_box">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5b_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.765;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#475569;strokeWidth=1.6;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;" edge="1" parent="1" source="s5b" target="s6_box">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- s6_box -> s7 -> s8 -->
+        <mxCell id="e6_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#047857;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="s6_box" target="s7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#4338CA;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="s7" target="s8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

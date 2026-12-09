@@ -1,0 +1,126 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.0.0">
+  <diagram id="arsitektur-multi-horizon-dst" name="Arsitektur Multi-Horizon Dst">
+    <mxGraphModel dx="1345" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1345" pageHeight="685" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Judul & Subjudul -->
+        <mxCell id="title" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Arsitektur Direct Multi-Horizon Forecasting Indeks Dst (1-6 Jam)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#334155&quot; style=&quot;font-size: 13px;&quot;&gt;Prediksi Badai Geomagnetik Menggunakan Linear Regression dan Random Forest Regressor Berbasis Fitur Lag Solar Wind&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="16" width="1285" height="58" as="geometry"/>
+        </mxCell>
+
+        <!-- Kolom 1: Input Fitur -->
+        <mxCell id="col1" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;1. Input Fitur (Waktu &amp;le; t)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Parameter Utama &amp;amp; Histori:&lt;/b&gt;&lt;br&gt;Bz (GSM), Vsw, Ey, Pdyn, B,&lt;br&gt;serta histori indeks Dst(t)&lt;br&gt;&lt;br&gt;&lt;b&gt;Fitur Lag Historis:&lt;/b&gt;&lt;br&gt;Jendela t-1 s.d. t-12 jam&lt;br&gt;&lt;br&gt;&lt;b&gt;Fitur Turunan Fisika:&lt;/b&gt;&lt;br&gt;&amp;Delta;Bz, &amp;Delta;Dst, rata-rata bergulir,&lt;br&gt;fungsi kopling, &amp;amp; missing_flag&lt;br&gt;&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#334155&quot; style=&quot;font-size: 12px;&quot;&gt;Anti-leakage: hanya memakai&lt;br&gt;informasi hingga waktu t&lt;/font&gt;&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="138" width="265" height="432" as="geometry"/>
+        </mxCell>
+
+        <!-- Kolom 2: StandardScaler -->
+        <mxCell id="col2" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;2. Penskalaan Fitur&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;StandardScaler&lt;/b&gt;&lt;br&gt;&lt;br&gt;Fit hanya pada data Train&lt;br&gt;(2015-2021)&lt;br&gt;&lt;br&gt;Transformasi konsisten ke:&lt;br&gt;Train, Validation (2022-2023),&lt;br&gt;dan Test (2024-2025)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#F0F9FF;strokeColor=#0369A1;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="340" y="292" width="205" height="218" as="geometry"/>
+        </mxCell>
+
+        <!-- Header Kolom 3 -->
+        <mxCell id="col3_hdr" value="&lt;b&gt;3. Tiga Cabang Model Terkunci&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=14;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="585" y="96" width="270" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Model A: Persistence Baseline -->
+        <mxCell id="m_pers" value="&lt;b&gt;&lt;font style=&quot;font-size: 13.5px;&quot;&gt;(a) Persistence Baseline&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;Dst_hat(t+h) = Dst(t)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#334155&quot; style=&quot;font-size: 12px;&quot;&gt;Acuan dasar tanpa parameter latih;&lt;br&gt;nilai tetap sama untuk semua horizon&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="585" y="138" width="270" height="114" as="geometry"/>
+        </mxCell>
+
+        <!-- Model B: Linear Regression -->
+        <mxCell id="m_lr" value="&lt;b&gt;&lt;font style=&quot;font-size: 13.5px;&quot;&gt;(b) Linear Regression&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Model linear berkoefisien terstandardisasi&lt;br&gt;&lt;font color=&quot;#1E3A8A&quot; style=&quot;font-size: 12px;&quot;&gt;Mampu melakukan ekstrapolasi nilai&lt;br&gt;ekstrem di luar rentang data latih&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="585" y="276" width="270" height="128" as="geometry"/>
+        </mxCell>
+
+        <!-- Model C: Random Forest Regressor -->
+        <mxCell id="m_rf" value="&lt;b&gt;&lt;font style=&quot;font-size: 13.5px;&quot;&gt;(c) Random Forest Regressor&lt;/font&gt;&lt;/b&gt;&lt;br&gt;Tuning hiperparameter di Val (2022-2023)&lt;br&gt;&lt;font color=&quot;#065F46&quot; style=&quot;font-size: 12px;&quot;&gt;Menangkap pola non-linear, namun&lt;br&gt;terbatas pada rentang nilai latih&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#DCFCE7;strokeColor=#047857;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="585" y="428" width="270" height="142" as="geometry"/>
+        </mxCell>
+
+        <!-- Kolom 4: Strategi Direct Multi-Horizon -->
+        <mxCell id="col4" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="895" y="138" width="190" height="432" as="geometry"/>
+        </mxCell>
+        <mxCell id="col4_hdr" value="&lt;b&gt;4. Strategi Direct&lt;br&gt;Multi-Horizon&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=13.5;fontColor=#78350F;" vertex="1" parent="1">
+          <mxGeometry x="903" y="148" width="174" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="h1" value="Model h = 1 jam  &amp;rarr;  Dst(t+1)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="910" y="204" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="h2" value="Model h = 2 jam  &amp;rarr;  Dst(t+2)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="910" y="248" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="h3" value="Model h = 3 jam  &amp;rarr;  Dst(t+3)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="910" y="292" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="h4" value="Model h = 4 jam  &amp;rarr;  Dst(t+4)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="910" y="336" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="h5" value="Model h = 5 jam  &amp;rarr;  Dst(t+5)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="910" y="380" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="h6" value="Model h = 6 jam  &amp;rarr;  Dst(t+6)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="910" y="424" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="col4_note" value="&lt;b&gt;6 model terpisah&lt;/b&gt; per algoritma;&lt;br&gt;mencegah akumulasi error&lt;br&gt;lintas horizon waktu" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=12;fontColor=#78350F;" vertex="1" parent="1">
+          <mxGeometry x="905" y="476" width="170" height="78" as="geometry"/>
+        </mxCell>
+
+        <!-- Kolom 5: Output Prediksi Kontinu -->
+        <mxCell id="col5" value="&lt;b&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;5. Output Prediksi&lt;br&gt;Kontinu Dst (nT)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;br&gt;Nilai kontinu pada:&lt;br&gt;&lt;b&gt;t+1, t+2, t+3,&lt;br&gt;t+4, t+5, t+6 jam&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#334155&quot; style=&quot;font-size: 12px;&quot;&gt;Evaluasi Test (2024-2025):&lt;br&gt;Global &amp;amp; Storm-Only&lt;br&gt;(MAE, RMSE, R2),&lt;br&gt;Evaluasi Berstrata,&lt;br&gt;Block Bootstrap 95% CI,&lt;br&gt;&amp;amp; Badai Mei (-406 nT) /&lt;br&gt;Okt 2024 (-333 nT)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="168" width="195" height="372" as="geometry"/>
+        </mxCell>
+
+        <!-- Footer / Split Kronologis -->
+        <mxCell id="footer" value="&lt;b&gt;Pembagian Data Kronologis (Anti-Leakage):&lt;/b&gt;  Train 2015-2021 (61.368 jam)   |   Validation 2022-2023 (17.520 jam)   |   Test 2024-2025 (17.544 jam)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12.5;fontColor=#1E293B;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="602" width="1285" height="52" as="geometry"/>
+        </mxCell>
+
+        <!-- Panah Konektor -->
+        <!-- Col 1 -> Persistence (Bypass lurus atas dengan nilai Dst(t) langsung) -->
+        <mxCell id="e_c1_pers" value="Dst(t) langsung (tanpa skala)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.132;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#475569;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11.5;fontColor=#475569;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="col1" target="m_pers">
+          <mxGeometry x="-0.08" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Col 1 -> StandardScaler -->
+        <mxCell id="e_c1_sc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.609;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#0369A1;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="col1" target="col2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- StandardScaler -> Linear Regression -->
+        <mxCell id="e_sc_lr" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.22;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#1D4ED8;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="col2" target="m_lr">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- StandardScaler -> Random Forest -->
+        <mxCell id="e_sc_rf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#047857;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="col2" target="m_rf">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 3 Model -> Strategi Direct Multi-Horizon (lurus horizontal) -->
+        <mxCell id="e_pers_c4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.132;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#475569;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="m_pers" target="col4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_lr_c4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.468;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#1D4ED8;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="m_lr" target="col4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_rf_c4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.836;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#047857;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="m_rf" target="col4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Col 4 -> Col 5 -->
+        <mxCell id="e_c4_c5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#B45309;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="col4" target="col5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

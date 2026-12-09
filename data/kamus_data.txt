@@ -1,6 +1,6 @@
 ====================================================================================================
 KAMUS DATA DATASET INTERIM NASA SPDF OMNI2 (2015-2025)
-Prediksi Intensitas Badai Geomagnetik Berbasis CS-RBFN dan Model Pembanding
+Prediksi Badai Geomagnetik Menggunakan Linear Regression dan Random Forest Regressor Berbasis Fitur Lag Solar Wind
 ====================================================================================================
 
 1. INFORMASI UMUM & METADATA DATASET
@@ -17,12 +17,14 @@ Berkas Sumber Lain   : data/interim/omni2_raw_2015_2025.csv (11.583.441 byte)
                        data/raw/omni2_2015.dat s.d. data/raw/omni2_2025.dat (11 berkas tahunan)
                        data/interim/raw_data_audit.md (11.023 byte)
 Berkas Target        : data/kamus_data.txt (plain-text UTF-8, bahasa Indonesia)
-Tanggal Dibuat       : 2026-12-06
+Tanggal Diperbarui    : 2026-12-07
 Catatan Status Data  : Dataset interim ini mempertahankan seluruh nilai mentah asli NASA SPDF.
                        Fill value sensor belum diubah menjadi NaN, belum diimputasi,
                        belum diskalakan, dan belum memuat fitur turunan (lag/rolling/target).
-                       Seluruh statistik pada kamus data ini dihitung langsung dari nilai
-                       valid (non-fill) pada data/interim/omni2_raw_2015_2025.parquet.
+                       Seluruh statistik dasar pada Bagian 2 dan 3 dihitung langsung dari nilai
+                       valid (non-fill) pada data/interim/omni2_raw_2015_2025.parquet, sedangkan
+                       audit pembersihan dan skema fitur pada Bagian 4 dan 5 merujuk keluaran
+                       pipeline regresi kontinu 1-6 jam (src/data_prep.py & artifacts/tables/).
 
 2. RINGKASAN SKEMA & STATISTIK NILAI VALID (22 KOLOM INTERIM)
 ----------------------------------------------------------------------------------------------------
@@ -319,8 +321,12 @@ Catatan tabel: Indeks WORD(1b/0b) mengacu pada posisi kolom pada berkas mentah o
   Statistik Nilai Valid  : Min = -406 | Median = -8 | Maks = 71
   Deskripsi Fisis        : Indeks Disturbance Storm-Time (Dst) per jam dari WDC Kyoto (nT), mengukur
                            depresi komponen horizontal medan magnet Bumi di ekuator akibat penguatan
-                           arus cincin magnetosfer. Menjadi variabel target utama klasifikasi
-                           keparahan badai geomagnetik.
+                           arus cincin magnetosfer. Pada NASA OMNI2, dst bertipe kontinu numerik
+                           (286 nilai unik pada 2015-2025) sehingga menjadi variabel target regresi
+                           kontinu pada horizon t+1 s.d. t+6 jam, serta menjadi dasar pengelompokan
+                           strata saat evaluasi keparahan badai. Catatan status: data 2015-2020
+                           berstatus Final Dst, sedangkan 2021-2025 berstatus Provisional Dst
+                           (WDC Kyoto, diakses 2026-12-06).
 
 [21/22] ae
 ----------------------------------------------------------------------------------------------------
@@ -348,62 +354,100 @@ Catatan tabel: Indeks WORD(1b/0b) mengacu pada posisi kolom pada berkas mentah o
                            satuan Solar Flux Unit (sfu). Menjadi proksi standar intensitas radiasi
                            ekstrem ultraviolet (EUV) Matahari dan kondisi termal termosfer/ionosfer.
 
-4. DEFINISI TARGET KELAS DST & RINCIAN SPLIT KRONOLOGIS
+4. DEFINISI TARGET KONTINU DST, SPLIT KRONOLOGIS ANTI-LEAKAGE & STRATA EVALUASI
 ----------------------------------------------------------------------------------------------------
-Klasifikasi keparahan badai geomagnetik didasarkan pada nilai indeks Dst (nT) ke dalam 4 kelas:
-  Valid Dst (dst != 99999) : 96.432 baris (100,00%)
-  Fill Dst  (dst == 99999) : 0 baris (0,00%)
+Variabel target utama proyek ini adalah indeks Disturbance Storm-Time (dst) berskala kontinu
+dalam satuan nanotesla (nT) dari World Data Center (WDC) for Geomagnetism, Kyoto University,
+pada horizon 1 hingga 6 jam ke depan (dst_t+1 s.d. dst_t+6). Berbeda dari kp_10 yang bernilai
+diskret 3-jaman (hanya 28 nilai unik; 100,00% konstan di dalam tiap blok 3 jam UTC), indeks dst
+berubah secara jam-jaman (286 nilai unik dari -406 hingga +71 nT; hanya 2,68% konstan dalam blok
+3 jam) sehingga lebih tepat dimodelkan sebagai regresi deret waktu kontinu per jam.
 
-ID  Kelas      Ambang Batas Dst           Jumlah Jam   Persentase
------------------------------------------------------------------
-0   Quiet      Dst > -30 nT                   85.725       88,90%
-1   Minor      -50 < Dst <= -30 nT             7.619        7,90%
-2   Moderate   -100 < Dst <= -50 nT            2.694        2,79%
-3   Severe     Dst <= -100 nT                    394        0,41%
------------------------------------------------------------------
--   Total      Seluruh Data Valid             96.432      100,00%
+Catatan status data WDC Kyoto (diakses 2026-12-06):
+  - Periode 2015-2020 : Berstatus Final Dst (telah difinalisasi permanen).
+  - Periode 2021-2025 : Berstatus Provisional Dst (telah melalui penyaringan derau visual, namun
+                        berpotensi mengalami penyesuaian garis dasar minor saat difinalisasi).
+  - Valid Dst (dst != 99999) : 96.432 baris (100,00%) | Fill Dst (dst == 99999) : 0 baris (0,00%).
 
-Distribusi Kelas Dst per Split Kronologis (Bebas Kebocoran Waktu / Tanpa Random Split):
-Split (Periode)            Total   %Data     Quiet (n / %)   Minor (n / %)  Moderate (n / %)  Severe (n / %)
-------------------------------------------------------------------------------------------------------------
-Train (2015-2021)         61.368  63,64%   55.666 (90,71%)   4.339 (7,07%)     1.237 (2,02%)     126 (0,21%)
-Validation (2022-2023)    17.520  18,17%   15.394 (87,87%)   1.552 (8,86%)       510 (2,91%)      64 (0,37%)
-Test (2024-2025)          17.544  18,19%   14.665 (83,59%)   1.728 (9,85%)       947 (5,40%)     204 (1,16%)
-Total (2015-2025)         96.432 100,00%   85.725 (88,90%)   7.619 (7,90%)     2.694 (2,79%)     394 (0,41%)
-------------------------------------------------------------------------------------------------------------
-Verifikasi peristiwa ekstrem pada Test Set (Badai G5 Mei 2024):
-  Puncak minimum Dst tercatat -406 nT pada 2024-05-11T02:00:00+00:00 dengan nilai konkuren
-  bz_gsm = -20,5 nT, vsw = 738 km/s, kp_10 = 90, pdyn = 48,76 nPa, ey = 15,13 mV/m, ae = 1.014 nT.
+Statistik Indeks Dst Mentah & Hasil Pembersihan per Split Kronologis (Bebas Kebocoran Waktu):
+Split (Periode)         Baris Awal  Baris Bersih  Retensi    Mean Dst   Std Dst   Min Dst  Maks Dst
+---------------------------------------------------------------------------------------------------
+Train (2015-2021)           61.368        60.844   99,15%   -10,73 nT  15,65 nT   -234 nT    +60 nT
+Validation (2022-2023)      17.520        17.227   98,33%   -10,81 nT  18,47 nT   -213 nT    +42 nT
+Test (2024-2025)            17.544        17.317   98,71%   -13,45 nT  26,95 nT   -406 nT    +71 nT
+Total (2015-2025)           96.432        95.388   98,92%   -11,24 nT  18,73 nT   -406 nT    +71 nT
+---------------------------------------------------------------------------------------------------
+Catatan pembersihan (artifacts/tables/cleaning_audit.csv):
+  - Pemisahan Train/Validation/Test dilakukan TERLEBIH DAHULU sebelum interpolasi (maks. 6 jam
+    di dalam masing-masing split), pembentukan fitur lag/rolling, dan pergeseran target agar nol
+    informasi melintasi batas waktu.
+  - Seluruh model (Persistence Baseline, Linear Regression, Random Forest Regressor) dievaluasi
+    pada himpunan baris lengkap yang 100% identik per split (60.844 Train, 17.227 Val, 17.317 Test).
+  - StandardScaler di-fit HANYA pada fitur Train (60.844 baris) lalu diterapkan ke Validation dan Test.
 
-5. FITUR TURUNAN YANG DIRENCANAKAN (BELUM DIBUAT)
+Strata Evaluasi Keparahan Badai (Gonzalez et al., 1994) & Rezim Ekstrem di Test Set:
+Meskipun target model bersifat kontinu (regresi), evaluasi performa di Test Set (2024-2025) juga
+dikelompokkan ke dalam strata keparahan badai agar akurasi saat badai tidak tertutup kondisi tenang:
+  1. Quiet      : Dst > -30 nT          (85.725 jam total | 14.665 jam mentah di Test)
+  2. Weak       : -50 < Dst <= -30 nT   ( 7.619 jam total |  1.728 jam mentah di Test)
+  3. Moderate   : -100 < Dst <= -50 nT  ( 2.694 jam total |    947 jam mentah di Test)
+  4. Intense    : Dst <= -100 nT        (   394 jam total |    204 jam mentah di Test)
+  5. Extreme    : Dst < -234 nT         (    33 jam total |     33 jam di Test, 0 jam di Train/Val)
+
+Verifikasi Peristiwa Badai Ekstrem Utama pada Test Set (2024-2025):
+  - Badai G5 Mei 2024: Puncak minimum Dst = -406 nT pada 2024-05-11T02:00:00+00:00 dengan
+    bz_gsm = -20,5 nT, vsw = 738 km/s, kp_10 = 90, pdyn = 48,76 nPa, ey = 15,13 mV/m, ae = 1.014 nT.
+  - Badai G4 Oktober 2024: Puncak minimum Dst = -333 nT pada 2024-10-11T01:00:00+00:00 dengan
+    bz_gsm = -27,6 nT, vsw = 684 km/s, kp_10 = 83, pdyn = 8,92 nPa, ey = 18,88 mV/m, ae = 742 nT.
+  - Pergeseran distribusi Siklus Matahari ke-25: Test Set memiliki 33 jam dengan Dst < -234 nT
+    (nilai minimum Train), yaitu 21 jam pada Mei 2024 dan 12 jam pada Oktober 2024. Kondisi ini
+    menguji langsung kemampuan ekstrapolasi Linear Regression vs batas rentang daun Random Forest.
+
+5. SKEMA FITUR TERREKAYASA & TARGET MULTI-HORIZON (53 FITUR + 6 TARGET)
 ----------------------------------------------------------------------------------------------------
-Fitur di bawah ini BELUM ada pada dataset interim (omni2_raw_2015_2025.parquet) dan akan
-dibangun pada tahap pra-pemrosesan serta rekayasa fitur secara kronologis (anti-leakage)
-setelah konversi fill value ke NaN dan interpolasi linear terbatas (celah <= 6 jam):
+Fitur di bawah ini dibangun secara kausal (hanya memakai observasi pada waktu <= t) dan independen
+di dalam setiap split pada src/data_prep.py setelah konversi fill value ke NaN dan interpolasi
+linear terbatas (maksimum 6 jam berurutan di dalam split):
 
-  [A] Fitur Time-Lag (t-1, t-3, t-6, t-12 jam) untuk 5 variabel kunci:
-      - bz_gsm : bz_gsm_lag1h, bz_gsm_lag3h, bz_gsm_lag6h, bz_gsm_lag12h
-      - vsw    : vsw_lag1h, vsw_lag3h, vsw_lag6h, vsw_lag12h
-      - pdyn   : pdyn_lag1h, pdyn_lag3h, pdyn_lag6h, pdyn_lag12h
-      - ey     : ey_lag1h, ey_lag3h, ey_lag6h, ey_lag12h
-      - dst    : dst_lag1h, dst_lag3h, dst_lag6h, dst_lag12h
+  [A] 5 Fitur Inti Angin Surya (Waktu t):
+      - bz_gsm, vsw, ey, pdyn, b_scalar
 
-  [B] Fitur Gradien Temporal (Perubahan Antar-Jam):
-      - delta_bz  : Laju perubahan komponen Bz GSM terhadap waktu sebelumnya (bz_gsm(t) - bz_gsm(t-1)).
-      - delta_dst : Laju perubahan indeks Dst terhadap waktu sebelumnya (dst(t) - dst(t-1)).
+  [B] 8 Fitur Pendukung OMNI2 (Waktu t):
+      - bx_gse_gsm, by_gsm, proton_density, proton_temp, plasma_beta, alfven_mach, ae, dst
 
-  [C] Fitur Statistik Jendela Bergulir Kausal (Rolling Window 6 Jam, [t-5 .. t]):
-      - rolling_min_bz_6h   : Nilai minimum bz_gsm selama 6 jam terakhir hingga waktu t.
-      - rolling_mean_vsw_6h : Nilai rata-rata vsw selama 6 jam terakhir hingga waktu t.
+  [C] 1 Flag Kualitas Sensor (Waktu t, dihitung SEBELUM interpolasi):
+      - missing_flag : Bernilai 1 jika minimal satu dari 12 kolom sensor angin surya/IMF/plasma/AE
+                       (bz_gsm, vsw, ey, pdyn, b_scalar, bx_gse_gsm, by_gsm, proton_density,
+                       proton_temp, plasma_beta, alfven_mach, ae) bernilai fill value pada jam t,
+                       dan 0 jika seluruhnya terukur langsung.
 
-  [D] Flag Kualitas Sensor:
-      - missing_flag : Indikator biner (0/1) yang menandai apakah observasi pada jam t atau
-                       jendela fitur terkait berasal dari hasil interpolasi celah <= 6 jam.
+  [D] 9 Fitur Fisika Kausal Angin Surya & Dinamika Dst (Gonzalez et al., 1994; Ye et al., 2025):
+      - bs                  : Komponen selatan rectified IMF, max(0, -bz_gsm) [nT].
+      - vbs                 : Laju kopling konveksi terukur, vsw * bs / 1000 [mV/m-ekuivalen].
+      - bz_trend_6h         : Perubahan arah Bz dalam 6 jam terakhir, bz_gsm(t) - bz_gsm(t-6) [nT].
+      - delta_dst_1h        : Perubahan Dst 1 jam terakhir, dst(t) - dst(t-1) [nT].
+      - delta_dst_3h        : Perubahan Dst 3 jam terakhir, dst(t) - dst(t-3) [nT].
+      - rolling_min_bz_6h   : Nilai minimum bz_gsm selama jendela kausal 6 jam [t-5 .. t] [nT].
+      - rolling_mean_vsw_6h : Rata-rata kecepatan angin surya selama 6 jam [t-5 .. t] [km/s].
+      - accum_energy_6h     : Akumulasi energi injeksi 6 jam, sum((vsw * bs^2) / 1e5) pada [t-5 .. t].
+      - bs_duration_6h      : Jumlah jam dalam 6 jam terakhir dengan kondisi Bz mengarah selatan (bs > 0).
 
-  [E] Variabel Target Prediksi Horizon Masa Depan:
-      - dst_class_t+3 : Kelas intensitas badai Dst pada horizon 3 jam ke depan (t+3).
-      - dst_class_t+6 : Kelas intensitas badai Dst pada horizon 6 jam ke depan (t+6).
-                        Keduanya menggunakan skema 4 kelas (0=Quiet, 1=Minor, 2=Moderate, 3=Severe).
+  [E] 30 Fitur Time-Lag (t-1, t-2, t-3, t-6, t-12 jam) untuk 6 Variabel Kunci:
+      - bz_gsm : bz_gsm_lag_1h, bz_gsm_lag_2h, bz_gsm_lag_3h, bz_gsm_lag_6h, bz_gsm_lag_12h
+      - vsw    : vsw_lag_1h, vsw_lag_2h, vsw_lag_3h, vsw_lag_6h, vsw_lag_12h
+      - ey     : ey_lag_1h, ey_lag_2h, ey_lag_3h, ey_lag_6h, ey_lag_12h
+      - pdyn   : pdyn_lag_1h, pdyn_lag_2h, pdyn_lag_3h, pdyn_lag_6h, pdyn_lag_12h
+      - b_scalar : b_scalar_lag_1h, b_scalar_lag_2h, b_scalar_lag_3h, b_scalar_lag_6h, b_scalar_lag_12h
+      - dst    : dst_lag_1h, dst_lag_2h, dst_lag_3h, dst_lag_6h, dst_lag_12h
+
+  [F] Himpunan Bagian Ablasi Tanpa Histori Dst (45 Fitur untuk Uji h=3 dan h=6):
+      - Menghapus 8 fitur autoregresif Dst (dst, delta_dst_1h, delta_dst_3h, dan dst_lag_1h..12h)
+        untuk mengukur kontribusi murni parameter angin surya terhadap prediksi Dst masa depan.
+
+  [G] 6 Variabel Target Direct Multi-Horizon Kontinu (Satuan nT):
+      - dst_t+1, dst_t+2, dst_t+3, dst_t+4, dst_t+5, dst_t+6 (dibentuk dari dst.shift(-h)).
+      - Masing-masing horizon dimodelkan oleh estimator terpisah (strategi direct multi-horizon)
+        untuk menghindari akumulasi galat prediksi rekursif.
 
 ====================================================================================================
 Akhir Berkas - data/kamus_data.txt

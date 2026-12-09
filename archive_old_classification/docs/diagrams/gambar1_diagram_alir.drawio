@@ -1,0 +1,157 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.0.0">
+  <diagram id="diagram-alir-ka-uas" name="Diagram Alir Pelaksanaan">
+    <mxGraphModel dx="1100" dy="1280" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="920" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Judul -->
+        <mxCell id="title" value="&lt;b&gt;Diagram Alir Pelaksanaan Projek&lt;/b&gt;&lt;br&gt;Klasifikasi Empat Kelas Intensitas Badai Geomagnetik dari Data Angin Surya NASA OMNI2 Menggunakan Cost-Sensitive K-Means RBFN" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=14;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="20" y="14" width="860" height="48" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 1 -->
+        <mxCell id="s1" value="&lt;b&gt;1. Unduh Data NASA SPDF OMNI2 (2015-2025)&lt;/b&gt;&lt;br&gt;Berkas omni2.text dan omni2_2015.dat s.d. omni2_2025.dat (resolusi per jam)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="130" y="80" width="640" height="64" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 2 -->
+        <mxCell id="s2" value="&lt;b&gt;2. Parsing &amp;amp; Audit Data Mentah&lt;/b&gt;&lt;br&gt;Seleksi 21 variabel dari 55 kolom mentah + timestamp_utc (96.432 baris)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="130" y="168" width="640" height="64" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 3 -->
+        <mxCell id="s3" value="&lt;b&gt;3. Pembersihan Data&lt;/b&gt;&lt;br&gt;Konversi fill value ke NaN, interpolasi linear &amp;le; 6 jam, fitur biner missing_flag" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="115" y="256" width="670" height="64" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 4 -->
+        <mxCell id="s4" value="&lt;b&gt;4. Rekayasa Fitur &amp;amp; Pembentukan Label Kelas dari Dst&lt;/b&gt;&lt;br&gt;Fitur lag (t-1..t-12), delta (&amp;Delta;Bz, &amp;Delta;Dst), rolling 6 jam&lt;br&gt;Label 4 kelas (Quiet, Weak, Moderate, Intense) diturunkan dari Dst (t+3 &amp;amp; t+6),&lt;br&gt;ambang -30/-50/-100 nT [Gonzalez 1994]" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="75" y="344" width="750" height="98" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 5 -->
+        <mxCell id="s5" value="&lt;b&gt;5. Split Kronologis (Anti-Leakage)&lt;/b&gt;&lt;br&gt;Train: 2015-2021 (61.368) | Validasi: 2022-2023 (17.520) | Test: 2024-2025 (17.544)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="85" y="466" width="730" height="64" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 6: RobustScaler + EDA (SOM U-Matrix) -->
+        <mxCell id="s6" value="&lt;b&gt;6. Penskalaan Fitur: RobustScaler&lt;/b&gt;&lt;br&gt;Fit hanya pada data Train, transformasi Train/Val/Test" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="558" width="420" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s_eda" value="&lt;b&gt;EDA &amp;amp; Pemetaan Topologi SOM (U-Matrix)&lt;/b&gt;&lt;br&gt;Eksplorasi distribusi fitur &amp;amp; klaster Train (unsupervised)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.8;dashed=1;dashPattern=6 4;fontFamily=Helvetica;fontSize=14.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="520" y="558" width="320" height="72" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 7 Parallel Branches -->
+        <mxCell id="s7a" value="&lt;b&gt;7a. CS-RBFN (From Scratch)&lt;/b&gt;&lt;br&gt;Implementasi NumPy + Uji Ablasi V0-V3" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E0E7FF;strokeColor=#3730A3;strokeWidth=2.5;fontFamily=Helvetica;fontSize=15;fontColor=#1E1B4B;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="666" width="350" height="86" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s7b" value="&lt;b&gt;7b. 4 Model Pembanding&lt;/b&gt;&lt;br&gt;KNN, Random Forest, MLP, XGBoost" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#ECFEFF;strokeColor=#0E7490;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="440" y="666" width="380" height="86" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 8 -->
+        <mxCell id="s8" value="&lt;b&gt;8. Tuning Hiperparameter &amp;amp; Bobot Biaya&lt;/b&gt;&lt;br&gt;Tuning Grid / Random Search di Validation Set (2022-2023) &amp;amp; Penyetelan Bobot Biaya" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="85" y="790" width="730" height="68" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 9 -->
+        <mxCell id="s9" value="&lt;b&gt;9. Evaluasi pada Test Set Murni (2024-2025)&lt;/b&gt;&lt;br&gt;Metrik: TSS, PR-AUC, Macro F1, Brier Score, waktu latih &amp;amp; latensi inferensi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=15;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="85" y="884" width="730" height="68" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 10 -->
+        <mxCell id="s10" value="&lt;b&gt;10. Evaluasi Statistik &amp;amp; Interpretabilitas (XAI)&lt;/b&gt;&lt;br&gt;Bootstrap 95% CI (TSS) + SHAP (XGBoost) vs Sentroid CS-RBFN/SOM&lt;br&gt;&amp;amp; Studi Kasus Badai Geomagnetik Mei 2024 (G5)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontFamily=Helvetica;fontSize=14.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="75" y="978" width="750" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Step 11 -->
+        <mxCell id="s11" value="&lt;b&gt;11. Laporan Akhir &amp;amp; Sintesis Temuan&lt;/b&gt;&lt;br&gt;Sintesis hasil komparasi 5 model, ablasi V0-V3, XAI, &amp;amp; studi kasus Mei 2024" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=2.2;fontFamily=Helvetica;fontSize=15;fontColor=#064E3B;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="100" y="1086" width="700" height="68" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s4" target="s5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5_6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5" target="s6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="544"/>
+              <mxPoint x="270" y="544"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6_eda" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.6;dashed=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s6" target="s_eda">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_eda_10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=1.6;dashed=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_eda" target="s10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="875" y="594"/>
+              <mxPoint x="875" y="1019"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Fork from s6 to s7a..s7b -->
+        <mxCell id="e6_7a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s6" target="s7a">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="270" y="648"/>
+              <mxPoint x="235" y="648"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6_7b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s6" target="s7b">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="270" y="648"/>
+              <mxPoint x="630" y="648"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Merge from s7a..s7b to s8 -->
+        <mxCell id="e7a_8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s7a" target="s8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="235" y="772"/>
+              <mxPoint x="450" y="772"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7b_8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s7b" target="s8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="772"/>
+              <mxPoint x="450" y="772"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e8_9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s8" target="s9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9_10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s9" target="s10">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10_11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.8;endArrow=block;endFill=1;" edge="1" parent="1" source="s10" target="s11">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

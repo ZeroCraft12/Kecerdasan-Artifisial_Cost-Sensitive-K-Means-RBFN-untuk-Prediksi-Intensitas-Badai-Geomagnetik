@@ -1,0 +1,4 @@
+split,initial_hours,nan_rows_before_interp,nan_cells_before_interp,nan_rows_after_6h_interp,nan_cells_after_6h_interp,cells_interpolated,rows_dropped_lag_target_or_long_gap,final_complete_rows,retention_pct,missing_flag_1_in_final
+train,61368,439,3224,239,1867,1357,524,60844,99.14613479337766,199
+val,17520,256,1860,119,901,959,293,17227,98.32762557077625,123
+test,17544,301,2265,77,587,1678,227,17317,98.70611035111719,211
