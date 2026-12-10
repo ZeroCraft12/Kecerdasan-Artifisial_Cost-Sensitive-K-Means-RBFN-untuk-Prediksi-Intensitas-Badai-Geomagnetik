@@ -12,7 +12,7 @@ Reproduksi memakai fungsi asli tanpa mengubah `src`, data, notebook master, prop
 
 ## 1. Sumber data dan pemeriksaan masukan
 
-Sumber: NASA GSFC SPDF OMNI2 Hourly, <https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/>. Data lokal memakai `data/interim/omni2_raw_2015_2025.parquet` melalui `prepare_datasets(save_tables=False)`. Tidak dilakukan pengunduhan ulang atau perubahan data interim.
+Sumber: NASA GSFC SPDF OMNI2 Hourly, <https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/>. Data lokal memakai `data/interim/omni2_raw_2015_2025.parquet` melalui `siapkan_dataset(save_tables=False)`. Tidak dilakukan pengunduhan ulang atau perubahan data interim.
 
 | Partisi | Periode | Baris setelah preprocessing asli | Penggunaan |
 |---|---|---:|---|

@@ -1,0 +1,189 @@
+{
+  "owner": "Muhammad Irfan Pratama - Jalur C",
+  "output_dir": "artifacts/jalur_c",
+  "predictions_source": "artifacts/jalur_b/predictions",
+  "random_state": 42,
+  "split_years": {
+    "train": [
+      2015,
+      2021
+    ],
+    "val": [
+      2022,
+      2023
+    ],
+    "test": [
+      2024,
+      2025
+    ]
+  },
+  "n_features": 53,
+  "sample_counts": {
+    "train": 60844,
+    "val": 17227,
+    "test": 17317
+  },
+  "invariants": {
+    "storm_events": 25,
+    "extreme_hours_per_horizon": 33,
+    "global_test_rows": 18,
+    "bootstrap_rows": 108,
+    "storm_only_n_per_horizon": {
+      "1": 1851,
+      "2": 1852,
+      "3": 1853,
+      "4": 1854,
+      "5": 1855,
+      "6": 1856
+    },
+    "extrapolation_min_pred": {
+      "1": {
+        "rf_min_pred": -194.6872507908758,
+        "lr_min_pred": -442.00025991342517
+      },
+      "2": {
+        "rf_min_pred": -191.99103223165707,
+        "lr_min_pred": -453.11011228766444
+      },
+      "3": {
+        "rf_min_pred": -173.86522450406767,
+        "lr_min_pred": -451.5550476845962
+      },
+      "4": {
+        "rf_min_pred": -172.93500708806954,
+        "lr_min_pred": -441.7701644661378
+      },
+      "5": {
+        "rf_min_pred": -170.56385438554975,
+        "lr_min_pred": -441.29590348815884
+      },
+      "6": {
+        "rf_min_pred": -171.19878617598027,
+        "lr_min_pred": -430.8380475268078
+      }
+    },
+    "stratified_n_per_horizon": {
+      "1": 15,
+      "2": 15,
+      "3": 15,
+      "4": 15,
+      "5": 15,
+      "6": 15
+    }
+  },
+  "figures": [
+    "fig01_eda_dst_timeline_splits.png",
+    "fig02_eda_dst_vs_kp10_and_ccf.png",
+    "fig03_multihorizon_degradation.png",
+    "fig04_stratified_and_extrapolation.png",
+    "fig05_case_study_may2024_storm.png",
+    "fig06_case_study_oct2024_storm.png",
+    "fig07_feature_interpretability.png",
+    "fig08_ablation_with_vs_without_dst.png"
+  ],
+  "elapsed_sec": 7.7455442099999345,
+  "python": "3.14.4",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "processor": "",
+  "cpu_count": 4,
+  "cpu_affinity_count": 4,
+  "dependencies": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.10.7+dfsg1",
+    "pyarrow": "26.0.0"
+  },
+  "reference_comparison_passed": true,
+  "protected_file_count": 79,
+  "changed_shared_files": [],
+  "protected_sha256": {
+    ".gitignore": "6613b155d16693e798312452151e74fa85b64b265eeb76ebf45a7f24d2089db9",
+    "artifacts/figures/fig01_eda_dst_timeline_splits.png": "f342d6f9e9fc734a7129ae7c9ba43c1ff98caf607a168d1742dd223180b5857a",
+    "artifacts/figures/fig02_eda_dst_vs_kp10_and_ccf.png": "a4218e151d9a11c873262a0af7dcbf299fb410baa7f80f5fadd7d5819dee8e0f",
+    "artifacts/figures/fig03_multihorizon_degradation.png": "d846443e1d8447212c41e436bb47d7f3a3594e38d8e1b2bce1f07e0dca05f576",
+    "artifacts/figures/fig04_stratified_and_extrapolation.png": "b906d8735c8b97600171771bfa03602e4462e079b10c7f1e3a88ea56ecd27229",
+    "artifacts/figures/fig05_case_study_may2024_storm.png": "9bf06142a7e8a8aae7d5a5582b15e0183058236a9c64d72a7a7d8f1a14301bd8",
+    "artifacts/figures/fig06_case_study_oct2024_storm.png": "15a3341996dfaf47a2ffb1e9c18781e9aad5fdae8215baf4a2b660132347d233",
+    "artifacts/figures/fig07_feature_interpretability.png": "c761e3264fb30d4c274a47b24e75b79da98e46d7c97d51658f9e15ab89a59d3a",
+    "artifacts/figures/fig08_ablation_with_vs_without_dst.png": "5f670d4d259907c5c9920f881f9af4e15694a3516136e8f188c5e6be14bdbdbb",
+    "artifacts/jalur_b/.gitignore": "4b2a40a834bccf2aff83eb7d4fe40ec4d24b48061d9ec75c571049b20934f640",
+    "artifacts/jalur_b/models/lr_h1.joblib": "908c7ba70087edf6815266f0d6a3bea90690907843be01d85cd4e499d1e88af6",
+    "artifacts/jalur_b/models/lr_h2.joblib": "461e819f2867bf376ea7bf62669f509e0e019f1bc4d758a0bfd1f55a9798b4ae",
+    "artifacts/jalur_b/models/lr_h3.joblib": "64830689b326410bb1c2c1c2d2558c877a53dc356eba2d9bedce873e684a1092",
+    "artifacts/jalur_b/models/lr_h4.joblib": "b4b0406eb1dade37039d0b585eb4ef690e45b724ad3235e4dedccc5ab1195e7d",
+    "artifacts/jalur_b/models/lr_h5.joblib": "30cf795cd72c964aa5f74bcf666fbb37ec9bc5cbdd0cbbb54ac85134c46cd0bf",
+    "artifacts/jalur_b/models/lr_h6.joblib": "da13a4817c172cb9de67881fa553386573394a8b0a93166a31fda7cbd7e0db15",
+    "artifacts/jalur_b/models/lr_no_dst_h3.joblib": "4211ac1cb8ef3593b5beb2e5f0d97fff092488dcc2b78fed36f1d2bc36d12264",
+    "artifacts/jalur_b/models/lr_no_dst_h6.joblib": "2be0aed875e97da23d8e7539a03657eb8bcf0ccb5e172da8993253e11ee8863f",
+    "artifacts/jalur_b/models/rf_train_times.json": "5f40471ef2f18aa1321f594c7660c2d49ab5516cf49106f22e34632a2eafb2f6",
+    "artifacts/jalur_b/models/standard_scaler.joblib": "57de4c7a642a5323c2d0efaf6e8f432b54699e2124b7d70d77f549ae06cbb350",
+    "artifacts/jalur_b/predictions/predictions_test.parquet": "95d23e31688423225e5125bcba9adc7f3fbcb4571879f2b0761605c69e4130e2",
+    "artifacts/jalur_b/predictions/predictions_val.parquet": "9b86db72111a9969f4e22897102892763fc165c5d616ddd054b08c52ca4e2652",
+    "artifacts/jalur_b/preservation_audit.json": "73ed631f91d29918347a0a6b6f13f9465b1fa32fd2e7498e3a0963bb92ea0ca8",
+    "artifacts/jalur_b/run_summary.json": "5c4dc368eea7bbe2e9b9f017c67707e204b0b506886a0e32ed8df02483b14691",
+    "artifacts/jalur_b/tables/ablation_autoregressive_dst.csv": "746e700c7f49de948fee58ed996c9705375493b0a6547c4c00377c6b7c5b4e5a",
+    "artifacts/jalur_b/tables/cleaning_audit.csv": "85f3839fffd64fcbb688a768e71bbb840abf03b3328b83deb76843763e2a8419",
+    "artifacts/jalur_b/tables/compute_efficiency.csv": "9f49d122f07c5f5a8071013f9c0a2092acddb48017526699b0bf43f774112435",
+    "artifacts/jalur_b/tables/linear_coefficients.csv": "832ce5f8e702f7a431c84793751c2239a7e0431416915f6138820c7ad25a02b7",
+    "artifacts/jalur_b/tables/metrics_global_test.csv": "c893b427efd604eccaafe65a3c23bf8d56eb030e1356c0c89e995a2963d208fa",
+    "artifacts/jalur_b/tables/metrics_global_val.csv": "deb883d89226b53640b305a537d52eaa3e0c8bf2e5f02d9e936f580144d668f1",
+    "artifacts/jalur_b/tables/multicollinearity_vif.csv": "42b03d805f36c8027ecd309e177f5884fa00abefaf34e046f4bf7d735df8740e",
+    "artifacts/jalur_b/tables/reference_comparison.csv": "b95e273a86f1c58d2236e8df5d6d98499b4d61c5f58d3e0d3ac8cea428f88da0",
+    "artifacts/jalur_b/tables/rf_feature_importance.csv": "2738fcb27bed00f46b727da3d441e93569e194d1782edcbb0afb8c68054bd888",
+    "artifacts/jalur_b/tables/rf_tuning_validation.csv": "432f9f0022b3f287c440d7e203682fe1b070896e26ea85663c4a2e8f06cd31c6",
+    "artifacts/models/lr_h1.joblib": "408bf31918cf41376a871bbf9e7dd16de83c1d27feb19e2fa0748012cabffc2d",
+    "artifacts/models/lr_h2.joblib": "466b6579c8b932a77569368e2051cc780d8a92a4045df7c6c24fe5fa656f2a4f",
+    "artifacts/models/lr_h3.joblib": "a925918909353df43943dd0655b64e5ba8a00a225b2c6e12c2b2c5b01e1a2e29",
+    "artifacts/models/lr_h4.joblib": "60de56d7061bc88031661f8bacae5f8ef8a5626187e92f28521c08c649a6f3ae",
+    "artifacts/models/lr_h5.joblib": "811948ddd1c6faffd812a57be2548e943b475efcb582c17159560b6f15ebadcc",
+    "artifacts/models/lr_h6.joblib": "991cb8c3e9d7c7d1865398bd0e1991804193817f7484f8bfb89bbfea0209bf6c",
+    "artifacts/models/lr_no_dst_h3.joblib": "2e21e015da63a1ca1a1eaf703affe9b0466f9a7dd1f58a7f1952dfb53c7679e0",
+    "artifacts/models/lr_no_dst_h6.joblib": "be04df0a844c4232c7df11efc7ff3012f765731c9414d1c06bb5b6a0ee992795",
+    "artifacts/models/rf_train_times.json": "1b199bfbc2cf4a989b26de07c19339756ea833c2f31fb5c9fb76867ef08c977c",
+    "artifacts/models/standard_scaler.joblib": "0337b1a963215d20df2d425028a0c7e49a68900a69a317dfee5c0426be61bc56",
+    "artifacts/tables/ablation_autoregressive_dst.csv": "8d31d9d6d88019a6191853a3e9f5bf2d934994f7663354f3a0f373eee7ee225e",
+    "artifacts/tables/bootstrap_ci_test.csv": "178c447153065a5f22994ce679e653f99b85fe2a1a724d3c3765247fc1e14bc1",
+    "artifacts/tables/case_studies_2024.csv": "ad1ed3f4354a168d87b68a9c573720832272a85eef894bb3a6ef0e33c826b7ae",
+    "artifacts/tables/case_studies_summary.csv": "50849db0e3a0684a2813c248ca9ef54c4610564ffb9b2a92f33d8c5b419fc593",
+    "artifacts/tables/cleaning_audit.csv": "85f3839fffd64fcbb688a768e71bbb840abf03b3328b83deb76843763e2a8419",
+    "artifacts/tables/compute_efficiency.csv": "73567f9ce1714de570fff819885dba362072588cdccdf2c5f86387b78d5d4b59",
+    "artifacts/tables/eda_cross_correlation.csv": "dee16f5bb77f78b5539a58dc170be00c5002e945ed316aace1b6b13e0863a137",
+    "artifacts/tables/eda_kp_vs_dst.csv": "cb5c801ea26d16666ccf39c4f0d5728a2fb6f36afff348900275061d17d8c774",
+    "artifacts/tables/eda_summary.csv": "c92a64325e74f8d20df663eb61c74969a90c23c75cd48bd0c236a4a093ab85dc",
+    "artifacts/tables/linear_coefficients.csv": "462f58305525c96464879fd1bf24e0716728124f47e3e46eb8e80bb45e3688e9",
+    "artifacts/tables/metrics_global_test.csv": "10e5407c8cb2bd219165862bacc6baa631ea6db3fbe6ef9f27ed54e7e387dfa7",
+    "artifacts/tables/metrics_global_val.csv": "9ab533e40faa34ea638c2492ad7be2bbd5b578e30ac54136bcba7fc3dc933d56",
+    "artifacts/tables/metrics_storm_only_test.csv": "86fa221e241a86d5676d1bb97c5ff2ba966fd4252d4d1db663b73b4a30db2a59",
+    "artifacts/tables/metrics_stratified_test.csv": "09b173b1ebbb639d4ce5f2d6a23dccf381d62a1b31eb29502f6e74cd1f3f6b93",
+    "artifacts/tables/multicollinearity_vif.csv": "649b25531c643bb4cb49773c789a36f14a72b942a07913bc69ccd34595a9a0b8",
+    "artifacts/tables/rf_feature_importance.csv": "87427269c6c4bfd76e6c73610a2ac0a700327affced42dc43feb57525093e673",
+    "artifacts/tables/rf_tuning_validation.csv": "2c9a77e787d8041e3616909efdb9b901e24e3028be6cb8a0e233a2a644fba30b",
+    "artifacts/tables/test_storm_events.csv": "18deb27ac2b5d816e6815833365a686f408c71ee553cfa45af77cd0dc718eb9f",
+    "data/interim/omni2_raw_2015_2025.parquet": "7bf268ca8ffa2b88b425ddbe215cedbd16a9a211e517fcafc996d679ffb12362",
+    "data/interim/raw_data_audit.md": "b4d046eb885018ed6b42b35764c6b6bc20e4cf0bf866863f587d93782defa867",
+    "data/kamus_data.txt": "fec42be9c49b5e97a33a803d785442e2a3ae79fa1edfb72473a0b67959d65dde",
+    "data/raw/omni2.text": "be4aca7bdf030a3eb6ed584fb6960913e3be909d5627b2a69fe93a4765962d7f",
+    "konteks_projek_regresi_dst_solar_wind.md": "ab9ac30d508a5f63db8bcc8847ef5a6e709f8831281f51845783021ce498faed",
+    "notebooks/01_master_dst_forecasting_pipeline.ipynb": "886b3a19ff895eb492789b86d27f6dee47bb61ba112ff2ffbfee2d060674efc8",
+    "notebooks/02_jalur_b_najwan.ipynb": "6eac9688bbedfe61aff51c3baa556cf70fce6beba4895436543a33c49a4b398a",
+    "scripts/build_docs.py": "bff8e146822987f7586a8e3144ba8a33cab852c66e0f7be6a9206946c73cb2aa",
+    "scripts/fetch_and_parse_omni2.py": "65a5da1f69c541d3e9689f2f1637e0f29b213c31c68846589b203f8cfcf845fc",
+    "scripts/run_jalur_b.py": "036686b6ea501d4e775b4082552ada41cbfaf6e329c7bf5ecace5a88486bca05",
+    "scripts/run_pipeline.py": "f38d386b2c93b9cb269ef69a89b54a81eff5d84059698409d98032fbcd92877e",
+    "src/__init__.py": "2ed5a4bfe67cd81b689b9482dabab2920f6b8fe78e7d97d57bd0e2d1f61b4227",
+    "src/config.py": "f30be0b6556e953092689105ff115a552fdec7e067649aab9fb833ebf97fd15f",
+    "src/data_prep.py": "972a3aa98dccbf0b3b5f15e5165f2172c806d0a1a2837961888885aaa38fff1a",
+    "src/evaluation.py": "9ddd723403fec2129cd34727b118b73bd48caa04e93d4ec6586512b8a06dedfd",
+    "src/models.py": "2a7f0616665167615ec118ebf635eac40439cf00240fa489c5ad7895be6276c3",
+    "src/plotting.py": "2f283ccc25027ad4d2efae323ed4eb9b3f3824e6faa90058fb3b6d94d1f9face"
+  },
+  "limitations": [
+    "Jalur C mengevaluasi prediksi serah terima Jalur B; pelatihan model tetap milik Jalur A dan Jalur B.",
+    "Interpolasi linear internal preprocessing asli dapat memakai observasi setelah waktu prediksi; belum membuktikan kausalitas operasional.",
+    "Block Bootstrap 24 jam mengasumsikan autokorelasi stasioner di dalam blok dan tidak menghapus ketergantungan antarblok secara sempurna.",
+    "Episode badai didefinisikan dari dst <= -75 nT pada data Test yang diperluas +-24 jam lalu digabung; definisi ini memengaruhi ukuran sampel Storm-Only.",
+    "Ambang Extreme (< -234 nT) mengikuti nilai minimum Dst data Train, bukan ambang fisik universal."
+  ]
+}

@@ -1,4 +1,4 @@
-"""Reproduce Jalur B using the existing pipeline without replacing shared artifacts."""
+"""Reproduksi Jalur B memakai pipeline yang ada tanpa menimpa artefak bersama."""
 
 from __future__ import annotations
 
@@ -13,124 +13,126 @@ import platform
 import sys
 import time
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+AKAR_PROYEK = Path(__file__).resolve().parent.parent
+if str(AKAR_PROYEK) not in sys.path:
+    sys.path.insert(0, str(AKAR_PROYEK))
 
 import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_info
 
-from src.config import HORIZONS, RANDOM_STATE, SPLIT_YEARS
-from src.data_prep import prepare_datasets
-from src.evaluation import evaluate_global_splits
-from src import models as modeling
+from src.config import HORIZON, SEED_ACAK, TAHUN_SPLIT
+from src.data_prep import siapkan_dataset
+from src.evaluation import evaluasi_split_global
+from src import models as pemodelan
 
-DEFAULT_OUTPUT = PROJECT_ROOT / "artifacts" / "jalur_b"
-MODEL_ORDER = ("Persistence Baseline", "Linear Regression", "Random Forest Regressor")
+KELUARAN_DEFAULT = AKAR_PROYEK / "artifacts" / "jalur_b"
+URUTAN_MODEL = ("Persistence Baseline", "Linear Regression", "Random Forest Regressor")
 
 
-def _sha256(path: Path) -> str:
+def _sidik_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _protected_hashes() -> dict[str, str]:
-    """Record the shared inputs, source, notebook, and pre-existing result folders."""
+def _sidik_berkas_dilindungi() -> dict[str, str]:
+    """Rekam masukan bersama, kode sumber, notebook, dan folder hasil yang sudah ada."""
     paths = []
     for folder in ("src", "data", "artifacts/tables", "artifacts/models", "artifacts/figures"):
-        paths.extend((PROJECT_ROOT / folder).rglob("*"))
+        paths.extend((AKAR_PROYEK / folder).rglob("*"))
     paths.extend([
-        PROJECT_ROOT / "scripts/run_pipeline.py",
-        PROJECT_ROOT / "scripts/fetch_and_parse_omni2.py",
-        PROJECT_ROOT / "scripts/build_docs.py",
-        PROJECT_ROOT / "notebooks/01_master_dst_forecasting_pipeline.ipynb",
-        PROJECT_ROOT / "konteks_projek_regresi_dst_solar_wind.md",
-        PROJECT_ROOT / ".gitignore",
+        AKAR_PROYEK / "scripts/run_pipeline.py",
+        AKAR_PROYEK / "scripts/fetch_and_parse_omni2.py",
+        AKAR_PROYEK / "scripts/build_docs.py",
+        AKAR_PROYEK / "notebooks/01_master_dst_forecasting_pipeline.ipynb",
+        AKAR_PROYEK / "konteks_projek_regresi_dst_solar_wind.md",
+        AKAR_PROYEK / ".gitignore",
     ])
     return {
-        str(path.relative_to(PROJECT_ROOT)): _sha256(path)
+        str(path.relative_to(AKAR_PROYEK)): _sidik_sha256(path)
         for path in sorted(set(paths))
         if path.is_file() and "__pycache__" not in path.parts
     }
 
 
 @contextmanager
-def _separate_outputs(output_dir: Path):
-    """Redirect only the model module's output paths for this invocation."""
-    original_tables, original_models = modeling.TABLES_DIR, modeling.MODELS_DIR
-    modeling.TABLES_DIR = output_dir / "tables"
-    modeling.MODELS_DIR = output_dir / "models"
+def _pisahkan_keluaran(output_dir: Path):
+    """Arahkan hanya path keluaran modul model untuk eksekusi ini."""
+    tabel_asli, model_asli = pemodelan.DIREKTORI_TABEL, pemodelan.DIREKTORI_MODEL
+    pemodelan.DIREKTORI_TABEL = output_dir / "tables"
+    pemodelan.DIREKTORI_MODEL = output_dir / "models"
     try:
         yield
     finally:
-        modeling.TABLES_DIR, modeling.MODELS_DIR = original_tables, original_models
+        pemodelan.DIREKTORI_TABEL, pemodelan.DIREKTORI_MODEL = tabel_asli, model_asli
 
 
-def _validate_prepared(prepared) -> None:
-    if len(prepared.feature_cols) != 53 or len(prepared.no_dst_feature_cols) != 45:
-        raise ValueError("Expected the proposal's 53 full / 45 ablation features.")
-    if prepared.target_cols != [f"dst_t+{h}" for h in HORIZONS]:
-        raise ValueError("Unexpected direct multi-horizon targets.")
-    expected_counts = {"train": 60844, "val": 17227, "test": 17317}
-    for split, expected_count in expected_counts.items():
-        X, y = prepared.X_scaled[split], prepared.y[split]
-        raw = prepared.splits_raw_nan[split]
-        if len(X) != expected_count or not X.index.equals(y.index):
-            raise ValueError(f"Changed data contract for {split}; inspect before training.")
-        if list(X.columns) != prepared.feature_cols or not X.index.is_unique:
-            raise ValueError(f"Unexpected columns or duplicate timestamps in {split}.")
+def _validasi_data_siap(data_siap) -> None:
+    """Pastikan kontrak data 53/45 fitur dan split kronologis tidak berubah."""
+    if len(data_siap.kolom_fitur) != 53 or len(data_siap.kolom_fitur_tanpa_dst) != 45:
+        raise ValueError("Diharapkan 53 fitur penuh / 45 fitur ablasi sesuai proposal.")
+    if data_siap.kolom_target != [f"dst_t+{h}" for h in HORIZON]:
+        raise ValueError("Target direct multi-horizon tidak sesuai.")
+    jumlah_diharapkan = {"train": 60844, "val": 17227, "test": 17317}
+    for split, jumlah in jumlah_diharapkan.items():
+        X, y = data_siap.X_skala[split], data_siap.target[split]
+        mentah = data_siap.split_mentah_nan[split]
+        if len(X) != jumlah or not X.index.equals(y.index):
+            raise ValueError(f"Kontrak data {split} berubah; periksa sebelum melatih.")
+        if list(X.columns) != data_siap.kolom_fitur or not X.index.is_unique:
+            raise ValueError(f"Kolom atau timestamp duplikat tidak sesuai pada {split}.")
         if not np.isfinite(X.to_numpy()).all() or not np.isfinite(y.to_numpy()).all():
-            raise ValueError(f"Nonfinite input or target in {split}.")
-        for h in HORIZONS:
-            target_times = X.index + pd.Timedelta(hours=h)
-            expected = raw["dst"].reindex(target_times).to_numpy()
-            np.testing.assert_array_equal(y[f"dst_t+{h}"].to_numpy(), expected)
-        first_year, last_year = SPLIT_YEARS[split]
-        if X.index.min().year != first_year or X.index.max().year != last_year:
-            raise ValueError(f"Changed chronological boundaries for {split}.")
+            raise ValueError(f"Masukan atau target nonfinit pada {split}.")
+        for h in HORIZON:
+            waktu_target = X.index + pd.Timedelta(hours=h)
+            diharapkan = mentah["dst"].reindex(waktu_target).to_numpy()
+            np.testing.assert_array_equal(y[f"dst_t+{h}"].to_numpy(), diharapkan)
+        tahun_awal, tahun_akhir = TAHUN_SPLIT[split]
+        if X.index.min().year != tahun_awal or X.index.max().year != tahun_akhir:
+            raise ValueError(f"Batas kronologis {split} berubah.")
     np.testing.assert_allclose(
-        prepared.scaler.mean_, prepared.X_raw["train"].mean().to_numpy(), rtol=1e-12,
+        data_siap.penskala.mean_, data_siap.X_mentah["train"].mean().to_numpy(), rtol=1e-12,
     )
-    if int(prepared.scaler.n_samples_seen_) != expected_counts["train"]:
-        raise ValueError("Scaler was not fitted exclusively on the expected Train rows.")
+    if int(data_siap.penskala.n_samples_seen_) != jumlah_diharapkan["train"]:
+        raise ValueError("Penskala tidak di-fit hanya pada baris Train yang diharapkan.")
 
 
-def _validate_models(prepared, bundle) -> None:
-    if set(bundle.lr_models) != set(HORIZONS) or set(bundle.rf_models) != set(HORIZONS):
-        raise ValueError("Expected six independent LR and six independent RF estimators.")
-    if len({id(m) for m in bundle.lr_models.values()}) != 6:
-        raise ValueError("LR horizons must have separate estimator instances.")
-    if len({id(m) for m in bundle.rf_models.values()}) != 6:
-        raise ValueError("RF horizons must have separate estimator instances.")
-    grid = bundle.rf_tuning_df
+def _validasi_model(data_siap, kumpulan_model) -> None:
+    """Pastikan enam LR dan enam RF terpisah, tuning konsisten, dan prediksi valid."""
+    if set(kumpulan_model.model_lr) != set(HORIZON) or set(kumpulan_model.model_rf) != set(HORIZON):
+        raise ValueError("Diharapkan enam estimator LR dan enam RF independen.")
+    if len({id(m) for m in kumpulan_model.model_lr.values()}) != 6:
+        raise ValueError("Setiap horizon LR harus memakai instance estimator terpisah.")
+    if len({id(m) for m in kumpulan_model.model_rf.values()}) != 6:
+        raise ValueError("Setiap horizon RF harus memakai instance estimator terpisah.")
+    grid = kumpulan_model.tabel_tuning_rf
     if len(grid) != 48 or grid.groupby("horizon").size().to_dict() != {1: 16, 3: 16, 6: 16}:
-        raise ValueError("Expected the original 48 RF screening experiments.")
-    for _, group in grid.groupby("horizon"):
-        selected = group[group["is_selected"]]
-        if len(selected) != 1 or selected.iloc[0]["val_rmse"] != group["val_rmse"].min():
-            raise ValueError("Selected RF configuration does not minimize Validation RMSE.")
-    if len(bundle.lr_coef_df) != 318 or len(bundle.rf_importance_df) != 318:
-        raise ValueError("Expected 53 features x 6 horizons for coefficients and MDI.")
-    for h in HORIZONS:
-        rf = bundle.rf_models[h]
-        if rf.n_estimators != 200 or rf.random_state != RANDOM_STATE or rf.max_samples is not None:
-            raise ValueError("Final RF settings differ from the proposal.")
-        imp = bundle.rf_importance_df.query("horizon == @h")
+        raise ValueError("Diharapkan 48 percobaan penyaringan RF.")
+    for _, grup in grid.groupby("horizon"):
+        terpilih = grup[grup["is_selected"]]
+        if len(terpilih) != 1 or terpilih.iloc[0]["val_rmse"] != grup["val_rmse"].min():
+            raise ValueError("Konfigurasi RF terpilih tidak meminimalkan RMSE Validation.")
+    if len(kumpulan_model.tabel_koefisien_lr) != 318 or len(kumpulan_model.tabel_kepentingan_rf) != 318:
+        raise ValueError("Diharapkan 53 fitur x 6 horizon untuk koefisien dan MDI.")
+    for h in HORIZON:
+        rf = kumpulan_model.model_rf[h]
+        if rf.n_estimators != 200 or rf.random_state != SEED_ACAK or rf.max_samples is not None:
+            raise ValueError("Pengaturan RF final berbeda dari proposal.")
+        imp = kumpulan_model.tabel_kepentingan_rf.query("horizon == @h")
         np.testing.assert_allclose(imp["mdi_importance"].sum(), 1.0)
         if imp["perm_importance_mean"].notna().sum() != (53 if h in (1, 3, 6) else 0):
-            raise ValueError("Unexpected permutation importance coverage.")
-        for split, predictions in (("val", bundle.preds_val), ("test", bundle.preds_test)):
-            dst = prepared.X_raw[split]["dst"].to_numpy()
-            np.testing.assert_array_equal(predictions[MODEL_ORDER[0]][h], dst)
-            for name in MODEL_ORDER:
-                pred = predictions[name][h]
+            raise ValueError("Cakupan permutation importance tidak sesuai.")
+        for split, prediksi in (("val", kumpulan_model.prediksi_val), ("test", kumpulan_model.prediksi_test)):
+            dst = data_siap.X_mentah[split]["dst"].to_numpy()
+            np.testing.assert_array_equal(prediksi[URUTAN_MODEL[0]][h], dst)
+            for nama in URUTAN_MODEL:
+                pred = prediksi[nama][h]
                 if len(pred) != len(dst) or not np.isfinite(pred).all():
-                    raise ValueError(f"Invalid predictions: {split}, {name}, h={h}.")
+                    raise ValueError(f"Prediksi tidak valid: {split}, {nama}, h={h}.")
 
 
-def _compare_reference(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Compare calculations, not hardware-dependent times or tied feature ranks."""
-    specs = {
+def _bandingkan_referensi(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Bandingkan perhitungan, bukan waktu yang bergantung perangkat keras atau peringkat fitur yang seri."""
+    spesifikasi = {
         "cleaning_audit.csv": (["split"], ["final_complete_rows", "cells_interpolated"]),
         "rf_tuning_validation.csv": (
             ["horizon", "max_depth", "min_samples_leaf", "max_features"],
@@ -147,98 +149,99 @@ def _compare_reference(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
             ["val_mae", "val_rmse", "val_r2", "test_mae", "test_rmse", "test_r2"],
         ),
     }
-    rows = []
-    for filename, (keys, columns) in specs.items():
-        reference = pd.read_csv(PROJECT_ROOT / "artifacts/tables" / filename, keep_default_na=False)
-        current = tables[filename].copy()
-        for key in keys:
-            reference[key] = reference[key].astype(str)
-            current[key] = current[key].astype(str)
-        joined = current.merge(reference, on=keys, suffixes=("_new", "_reference"), how="outer", indicator=True, validate="one_to_one")
-        same_keys = joined["_merge"].eq("both").all()
-        for column in columns:
-            new = pd.to_numeric(joined[f"{column}_new"], errors="coerce").to_numpy(dtype=float)
-            old = pd.to_numeric(joined[f"{column}_reference"], errors="coerce").to_numpy(dtype=float)
-            finite = np.isfinite(new) & np.isfinite(old)
-            max_diff = float(np.max(np.abs(new[finite] - old[finite]))) if finite.any() else 0.0
-            rows.append({
-                "table": filename,
-                "column": column,
-                "max_abs_difference": max_diff,
-                "matches_reference": bool(same_keys and np.allclose(new, old, rtol=1e-7, atol=1e-8, equal_nan=True)),
+    baris = []
+    for nama_berkas, (kunci, kolom) in spesifikasi.items():
+        referensi = pd.read_csv(AKAR_PROYEK / "artifacts/tables" / nama_berkas, keep_default_na=False)
+        terkini = tables[nama_berkas].copy()
+        for k in kunci:
+            referensi[k] = referensi[k].astype(str)
+            terkini[k] = terkini[k].astype(str)
+        gabung = terkini.merge(referensi, on=kunci, suffixes=("_baru", "_referensi"), how="outer", indicator=True, validate="one_to_one")
+        kunci_sama = gabung["_merge"].eq("both").all()
+        for nama_kolom in kolom:
+            baru = pd.to_numeric(gabung[f"{nama_kolom}_baru"], errors="coerce").to_numpy(dtype=float)
+            lama = pd.to_numeric(gabung[f"{nama_kolom}_referensi"], errors="coerce").to_numpy(dtype=float)
+            finit = np.isfinite(baru) & np.isfinite(lama)
+            selisih_maks = float(np.max(np.abs(baru[finit] - lama[finit]))) if finit.any() else 0.0
+            baris.append({
+                "table": nama_berkas,
+                "column": nama_kolom,
+                "max_abs_difference": selisih_maks,
+                "matches_reference": bool(kunci_sama and np.allclose(baru, lama, rtol=1e-7, atol=1e-8, equal_nan=True)),
                 "rtol": 1e-7,
                 "atol": 1e-8,
             })
-    return pd.DataFrame(rows)
+    return pd.DataFrame(baris)
 
 
-def _save_predictions(prepared, bundle, folder: Path) -> None:
+def _simpan_prediksi(data_siap, kumpulan_model, folder: Path) -> None:
+    """Simpan prediksi berindeks waktu sebagai parquet serah terima (skema kolom tetap)."""
     folder.mkdir()
-    names = dict(zip(MODEL_ORDER, ("persistence", "linear_regression", "random_forest")))
-    for split, predictions in (("val", bundle.preds_val), ("test", bundle.preds_test)):
-        frame = prepared.y[split].copy()
-        frame.insert(0, "dst_t", prepared.X_raw[split]["dst"])
-        for name, horizons in predictions.items():
-            for h, pred in horizons.items():
-                frame[f"{names[name]}_t+{h}"] = pred
+    nama_kolom = dict(zip(URUTAN_MODEL, ("persistence", "linear_regression", "random_forest")))
+    for split, prediksi in (("val", kumpulan_model.prediksi_val), ("test", kumpulan_model.prediksi_test)):
+        frame = data_siap.target[split].copy()
+        frame.insert(0, "dst_t", data_siap.X_mentah[split]["dst"])
+        for nama, horizon in prediksi.items():
+            for h, pred in horizon.items():
+                frame[f"{nama_kolom[nama]}_t+{h}"] = pred
         frame.index.name = "forecast_origin_utc"
         frame.to_parquet(folder / f"predictions_{split}.parquet")
 
 
-def run(output_dir: Path = DEFAULT_OUTPUT) -> dict:
-    """Run the original experiment once into a new, dedicated directory."""
+def jalankan(output_dir: Path = KELUARAN_DEFAULT) -> dict:
+    """Jalankan eksperimen asli sekali ke direktori baru yang khusus."""
     output_dir = output_dir.resolve()
     if output_dir.exists():
-        raise FileExistsError(f"Output already exists: {output_dir}. Choose a new --output-dir.")
-    if not output_dir.is_relative_to(PROJECT_ROOT / "artifacts"):
-        raise ValueError("Use a new directory beneath artifacts/ to keep results in this project.")
-    protected = _protected_hashes()
+        raise FileExistsError(f"Output sudah ada: {output_dir}. Pilih --output-dir baru.")
+    if not output_dir.is_relative_to(AKAR_PROYEK / "artifacts"):
+        raise ValueError("Gunakan direktori baru di bawah artifacts/ agar hasil tetap di proyek ini.")
+    dilindungi = _sidik_berkas_dilindungi()
     output_dir.mkdir(parents=True)
     (output_dir / ".gitignore").write_text("models/rf_*.joblib\n", encoding="utf-8")
-    tables_dir = output_dir / "tables"
-    tables_dir.mkdir()
-    started = time.perf_counter()
-    print("[1/5] Membaca PreparedData asli tanpa menulis ulang data atau tabel bersama.", flush=True)
-    prepared = prepare_datasets(save_tables=False)
-    _validate_prepared(prepared)
+    direktori_tabel = output_dir / "tables"
+    direktori_tabel.mkdir()
+    mulai = time.perf_counter()
+    print("[1/5] Membaca DataSiap asli tanpa menulis ulang data atau tabel bersama.", flush=True)
+    data_siap = siapkan_dataset(save_tables=False)
+    _validasi_data_siap(data_siap)
     print("      Kontrak lulus: 53 fitur, 45 fitur ablasi, Train/Val/Test 60844/17227/17317.", flush=True)
     print("[2/5] Pipeline model asli: 6 LR, 48 percobaan RF, 6 RF final, importance, dan ablasi.", flush=True)
-    with _separate_outputs(output_dir):
-        bundle = modeling.train_or_load_all_models(prepared, use_cached_rf=False, save=True)
-    _validate_models(prepared, bundle)
+    with _pisahkan_keluaran(output_dir):
+        kumpulan_model = pemodelan.latih_atau_muat_semua_model(data_siap, use_cached_rf=False, save=True)
+    _validasi_model(data_siap, kumpulan_model)
     print("[3/5] Metrik dan prediksi serah terima; Test hanya dievaluasi setelah parameter dipilih.", flush=True)
-    val_metrics, test_metrics = evaluate_global_splits(prepared, bundle, save=False)
+    metrik_val, metrik_test = evaluasi_split_global(data_siap, kumpulan_model, save=False)
     tables = {
-        "cleaning_audit.csv": prepared.cleaning_audit,
-        "rf_tuning_validation.csv": bundle.rf_tuning_df,
-        "metrics_global_val.csv": val_metrics,
-        "metrics_global_test.csv": test_metrics,
-        "linear_coefficients.csv": bundle.lr_coef_df,
-        "rf_feature_importance.csv": bundle.rf_importance_df,
-        "ablation_autoregressive_dst.csv": bundle.ablation_df,
-        "compute_efficiency.csv": bundle.compute_efficiency_df,
+        "cleaning_audit.csv": data_siap.audit_pembersihan,
+        "rf_tuning_validation.csv": kumpulan_model.tabel_tuning_rf,
+        "metrics_global_val.csv": metrik_val,
+        "metrics_global_test.csv": metrik_test,
+        "linear_coefficients.csv": kumpulan_model.tabel_koefisien_lr,
+        "rf_feature_importance.csv": kumpulan_model.tabel_kepentingan_rf,
+        "ablation_autoregressive_dst.csv": kumpulan_model.tabel_ablasi,
+        "compute_efficiency.csv": kumpulan_model.tabel_efisiensi,
     }
-    for filename, frame in tables.items():
-        frame.to_csv(tables_dir / filename, index=False)
-    _save_predictions(prepared, bundle, output_dir / "predictions")
+    for nama_berkas, frame in tables.items():
+        frame.to_csv(direktori_tabel / nama_berkas, index=False)
+    _simpan_prediksi(data_siap, kumpulan_model, output_dir / "predictions")
     print("[4/5] Membandingkan hasil dengan CSV referensi tanpa mengganti angka lama.", flush=True)
-    comparison = _compare_reference(tables)
-    comparison.to_csv(tables_dir / "reference_comparison.csv", index=False)
+    perbandingan = _bandingkan_referensi(tables)
+    perbandingan.to_csv(direktori_tabel / "reference_comparison.csv", index=False)
     print("[5/5] Memverifikasi integritas berkas bersama dan mencatat lingkungan eksekusi.", flush=True)
-    changed = [name for name, digest in protected.items() if not (PROJECT_ROOT / name).exists() or _sha256(PROJECT_ROOT / name) != digest]
+    berubah = [nama for nama, sidik in dilindungi.items() if not (AKAR_PROYEK / nama).exists() or _sidik_sha256(AKAR_PROYEK / nama) != sidik]
     report = {
         "owner": "Najwan Farhan Kusuma - Jalur B",
-        "output_dir": str(output_dir.relative_to(PROJECT_ROOT)),
-        "random_state": RANDOM_STATE,
-        "split_years": SPLIT_YEARS,
-        "n_features": len(prepared.feature_cols),
-        "feature_order": prepared.feature_cols,
-        "target_order": prepared.target_cols,
-        "sample_counts": {key: len(value) for key, value in prepared.y.items()},
-        "rf_screening_experiments": len(bundle.rf_tuning_df),
-        "rf_best_params": bundle.best_rf_params,
-        "screening_fit_time_sec_total": float(bundle.rf_tuning_df["fit_time_sec"].sum()),
-        "elapsed_sec": time.perf_counter() - started,
+        "output_dir": str(output_dir.relative_to(AKAR_PROYEK)),
+        "random_state": SEED_ACAK,
+        "split_years": TAHUN_SPLIT,
+        "n_features": len(data_siap.kolom_fitur),
+        "feature_order": data_siap.kolom_fitur,
+        "target_order": data_siap.kolom_target,
+        "sample_counts": {key: len(value) for key, value in data_siap.target.items()},
+        "rf_screening_experiments": len(kumpulan_model.tabel_tuning_rf),
+        "rf_best_params": kumpulan_model.parameter_rf_terbaik,
+        "screening_fit_time_sec_total": float(kumpulan_model.tabel_tuning_rf["fit_time_sec"].sum()),
+        "elapsed_sec": time.perf_counter() - mulai,
         "python": platform.python_version(),
         "platform": platform.platform(),
         "processor": platform.processor(),
@@ -247,10 +250,10 @@ def run(output_dir: Path = DEFAULT_OUTPUT) -> dict:
         "dependencies": {name: importlib.metadata.version(name) for name in ("numpy", "pandas", "scipy", "scikit-learn", "pyarrow", "joblib", "threadpoolctl")},
         "threadpools": threadpool_info(),
         "thread_environment": {name: os.environ.get(name) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")},
-        "reference_comparison_passed": bool(comparison["matches_reference"].all()),
-        "protected_file_count": len(protected),
-        "changed_shared_files": changed,
-        "protected_sha256": protected,
+        "reference_comparison_passed": bool(perbandingan["matches_reference"].all()),
+        "protected_file_count": len(dilindungi),
+        "changed_shared_files": berubah,
+        "protected_sha256": dilindungi,
         "limitations": [
             "Preprocessing asli dipertahankan: interpolasi linear internal dapat memakai pengamatan setelah waktu prediksi; belum membuktikan kausalitas operasional.",
             "limit=6 pada interpolasi dapat mengisi sebagian celah yang panjang totalnya melebihi 6 jam.",
@@ -262,19 +265,19 @@ def run(output_dir: Path = DEFAULT_OUTPUT) -> dict:
         ],
     }
     (output_dir / "run_summary.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    if changed:
-        raise RuntimeError(f"Shared files changed during execution: {changed}")
-    print(f"Selesai. Kecocokan referensi: {report['reference_comparison_passed']}; berkas bersama berubah: {len(changed)}.", flush=True)
+    if berubah:
+        raise RuntimeError(f"Berkas bersama berubah selama eksekusi: {berubah}")
+    print(f"Selesai. Kecocokan referensi: {report['reference_comparison_passed']}; berkas bersama berubah: {len(berubah)}.", flush=True)
     print(f"Hasil: {output_dir}", flush=True)
     return report
 
 
-def main() -> None:
+def utama() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT, help="New directory under artifacts/; existing outputs are never overwritten.")
+    parser.add_argument("--output-dir", type=Path, default=KELUARAN_DEFAULT, help="Direktori baru di bawah artifacts/; hasil lama tidak pernah ditimpa.")
     args = parser.parse_args()
-    run(args.output_dir)
+    jalankan(args.output_dir)
 
 
 if __name__ == "__main__":
-    main()
+    utama()

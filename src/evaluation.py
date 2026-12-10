@@ -1,4 +1,4 @@
-"""Evaluation metrics, storm-only filtering, Gonzalez stratification, block bootstrap CIs, and 2024 case studies."""
+"""Metrik evaluasi, penyaringan Storm-Only, stratifikasi Gonzalez, Block Bootstrap CI, dan studi kasus 2024."""
 
 from __future__ import annotations
 
@@ -10,18 +10,19 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from src.config import (
-    CASE_STUDIES_2024,
-    EXTREME_DST_THRESHOLD,
-    HORIZONS,
-    RANDOM_STATE,
-    STORM_PEAK_THRESHOLD,
-    STORM_WINDOW_HOURS,
-    TABLES_DIR,
+    AMBANG_DST_EKSTREM,
+    AMBANG_PUNCAK_BADAI,
+    DIREKTORI_TABEL,
+    HORIZON,
+    JAM_JENDELA_BADAI,
+    SEED_ACAK,
+    STUDI_KASUS_2024,
 )
-from src.data_prep import PreparedData
-from src.models import TrainedModelsBundle
+from src.data_prep import DataSiap
+from src.models import KumpulanModelTerlatih
 
-MODEL_ORDER = [
+# Urutan model yang dipakai di seluruh tabel dan grafik.
+URUTAN_MODEL = [
     "Persistence Baseline",
     "Linear Regression",
     "Random Forest Regressor",
@@ -29,21 +30,25 @@ MODEL_ORDER = [
 
 
 @dataclass
-class EvaluationBundle:
-    """Container for all evaluation tables."""
+class KumpulanEvaluasi:
+    """Wadah seluruh tabel evaluasi.
+
+    Nama kolom CSV tetap memakai istilah teknis (mae, rmse, r2, bias, dst_*)
+    agar cocok dengan laporan dan pemeriksaan reproduksi antarjalur.
+    """
 
     global_val: pd.DataFrame
     global_test: pd.DataFrame
-    storm_events_test: pd.DataFrame
-    storm_only_test: pd.DataFrame
-    stratified_test: pd.DataFrame
+    kejadian_badai_test: pd.DataFrame
+    hanya_badai_test: pd.DataFrame
+    berstrata_test: pd.DataFrame
     bootstrap_ci_test: pd.DataFrame
-    case_studies_2024: pd.DataFrame
-    case_studies_summary: pd.DataFrame
+    studi_kasus_2024: pd.DataFrame
+    ringkasan_studi_kasus: pd.DataFrame
 
 
-def _compute_metrics_dict(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
-    """Compute MAE, RMSE, MSE, R2, and Bias (mean(y_pred - y_true))."""
+def _hitung_metrik(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
+    """Hitung MAE, RMSE, MSE, R2, dan Bias (mean(y_pred - y_true))."""
     mse = float(mean_squared_error(y_true, y_pred))
     return {
         "n": int(len(y_true)),
@@ -55,131 +60,131 @@ def _compute_metrics_dict(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, f
     }
 
 
-def evaluate_global_splits(
-    prepared: PreparedData,
-    bundle: TrainedModelsBundle,
+def evaluasi_split_global(
+    data_siap: DataSiap,
+    kumpulan_model: KumpulanModelTerlatih,
     save: bool = True,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """Compute global metrics across 3 models x 6 horizons on Validation and Test."""
-    tables: Dict[str, pd.DataFrame] = {}
-    for split_name, preds_dict in [("val", bundle.preds_val), ("test", bundle.preds_test)]:
-        rows: List[Dict[str, object]] = []
-        for h in HORIZONS:
-            y_true = prepared.y[split_name][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-            for model_name in MODEL_ORDER:
-                y_pred = preds_dict[model_name][h]
-                m = _compute_metrics_dict(y_true, y_pred)
-                rows.append({"split": split_name, "horizon": h, "model": model_name, **m})
-        tables[split_name] = pd.DataFrame(rows)
+    """Hitung metrik global 3 model x 6 horizon pada Validation dan Test."""
+    tabel: Dict[str, pd.DataFrame] = {}
+    for nama_split, kamus_prediksi in [("val", kumpulan_model.prediksi_val), ("test", kumpulan_model.prediksi_test)]:
+        baris: List[Dict[str, object]] = []
+        for h in HORIZON:
+            y_true = data_siap.target[nama_split][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+            for nama_model in URUTAN_MODEL:
+                y_pred = kamus_prediksi[nama_model][h]
+                metrik = _hitung_metrik(y_true, y_pred)
+                baris.append({"split": nama_split, "horizon": h, "model": nama_model, **metrik})
+        tabel[nama_split] = pd.DataFrame(baris)
 
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        tables["val"].to_csv(TABLES_DIR / "metrics_global_val.csv", index=False)
-        tables["test"].to_csv(TABLES_DIR / "metrics_global_test.csv", index=False)
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel["val"].to_csv(DIREKTORI_TABEL / "metrics_global_val.csv", index=False)
+        tabel["test"].to_csv(DIREKTORI_TABEL / "metrics_global_test.csv", index=False)
 
-    return tables["val"], tables["test"]
+    return tabel["val"], tabel["test"]
 
 
-def identify_test_storm_windows(test_raw_nan: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DatetimeIndex]:
-    """Identify Test storm intervals around peaks dst <= -75 nT expanded +-24h and merge overlaps."""
-    dst_series = test_raw_nan["dst"]
-    storm_peaks_ts = dst_series.index[dst_series <= STORM_PEAK_THRESHOLD]
+def identifikasi_jendela_badai_test(test_mentah_nan: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DatetimeIndex]:
+    """Identifikasi interval badai Test di sekitar puncak dst <= -75 nT diperluas +-24 jam, lalu gabung yang tumpang tindih."""
+    deret_dst = test_mentah_nan["dst"]
+    timestamp_puncak = deret_dst.index[deret_dst <= AMBANG_PUNCAK_BADAI]
 
-    intervals: List[Tuple[pd.Timestamp, pd.Timestamp]] = []
-    pad = pd.Timedelta(hours=STORM_WINDOW_HOURS)
-    t_min, t_max = dst_series.index.min(), dst_series.index.max()
+    interval: List[Tuple[pd.Timestamp, pd.Timestamp]] = []
+    padding = pd.Timedelta(hours=JAM_JENDELA_BADAI)
+    t_min, t_maks = deret_dst.index.min(), deret_dst.index.max()
 
-    for ts in storm_peaks_ts:
-        start = max(t_min, ts - pad)
-        end = min(t_max, ts + pad)
-        if not intervals or start > intervals[-1][1] + pd.Timedelta(hours=1):
-            intervals.append((start, end))
+    for ts in timestamp_puncak:
+        awal = max(t_min, ts - padding)
+        akhir = min(t_maks, ts + padding)
+        if not interval or awal > interval[-1][1] + pd.Timedelta(hours=1):
+            interval.append((awal, akhir))
         else:
-            prev_s, prev_e = intervals[-1]
-            intervals[-1] = (prev_s, max(prev_e, end))
+            awal_sebelum, akhir_sebelum = interval[-1]
+            interval[-1] = (awal_sebelum, max(akhir_sebelum, akhir))
 
-    event_rows: List[Dict[str, object]] = []
-    storm_ts_mask = pd.Series(False, index=dst_series.index)
-    for idx, (start, end) in enumerate(intervals, start=1):
-        sub = dst_series.loc[start:end]
-        storm_ts_mask.loc[start:end] = True
-        peak_ts = sub.idxmin()
-        event_rows.append(
+    baris_kejadian: List[Dict[str, object]] = []
+    mask_badai = pd.Series(False, index=deret_dst.index)
+    for indeks, (awal, akhir) in enumerate(interval, start=1):
+        sub = deret_dst.loc[awal:akhir]
+        mask_badai.loc[awal:akhir] = True
+        ts_puncak = sub.idxmin()
+        baris_kejadian.append(
             {
-                "event_id": idx,
-                "start_utc": start.isoformat(),
-                "end_utc": end.isoformat(),
+                "event_id": indeks,
+                "start_utc": awal.isoformat(),
+                "end_utc": akhir.isoformat(),
                 "duration_hours": int(len(sub)),
-                "peak_utc": peak_ts.isoformat(),
+                "peak_utc": ts_puncak.isoformat(),
                 "min_dst_nT": float(sub.min()),
             }
         )
 
-    events_df = pd.DataFrame(event_rows)
-    storm_timestamps = dst_series.index[storm_ts_mask]
-    return events_df, storm_timestamps
+    df_kejadian = pd.DataFrame(baris_kejadian)
+    timestamp_badai = deret_dst.index[mask_badai]
+    return df_kejadian, timestamp_badai
 
 
-def evaluate_storm_only_test(
-    prepared: PreparedData,
-    bundle: TrainedModelsBundle,
+def evaluasi_hanya_badai_test(
+    data_siap: DataSiap,
+    kumpulan_model: KumpulanModelTerlatih,
     save: bool = True,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[int, np.ndarray]]:
-    """Evaluate Test metrics strictly inside merged storm windows (target timestamp t+h in storm interval)."""
-    events_df, storm_timestamps = identify_test_storm_windows(prepared.splits_raw_nan["test"])
-    storm_set = set(storm_timestamps)
-    test_index = prepared.X_raw["test"].index
+    """Evaluasi Test hanya di dalam jendela badai (timestamp target t+h berada di interval badai)."""
+    df_kejadian, timestamp_badai = identifikasi_jendela_badai_test(data_siap.split_mentah_nan["test"])
+    himpunan_badai = set(timestamp_badai)
+    indeks_test = data_siap.X_mentah["test"].index
 
-    storm_masks: Dict[int, np.ndarray] = {}
-    rows: List[Dict[str, object]] = []
-    for h in HORIZONS:
-        target_ts = test_index + pd.Timedelta(hours=h)
-        mask = np.array([ts in storm_set for ts in target_ts], dtype=bool)
-        storm_masks[h] = mask
-        y_true = prepared.y["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)[mask]
+    mask_per_horizon: Dict[int, np.ndarray] = {}
+    baris: List[Dict[str, object]] = []
+    for h in HORIZON:
+        timestamp_target = indeks_test + pd.Timedelta(hours=h)
+        mask = np.array([ts in himpunan_badai for ts in timestamp_target], dtype=bool)
+        mask_per_horizon[h] = mask
+        y_true = data_siap.target["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)[mask]
 
-        for model_name in MODEL_ORDER:
-            y_pred = bundle.preds_test[model_name][h][mask]
-            m = _compute_metrics_dict(y_true, y_pred)
-            rows.append({"split": "test_storm_only", "horizon": h, "model": model_name, **m})
+        for nama_model in URUTAN_MODEL:
+            y_pred = kumpulan_model.prediksi_test[nama_model][h][mask]
+            metrik = _hitung_metrik(y_true, y_pred)
+            baris.append({"split": "test_storm_only", "horizon": h, "model": nama_model, **metrik})
 
-    storm_df = pd.DataFrame(rows)
+    df_badai = pd.DataFrame(baris)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        events_df.to_csv(TABLES_DIR / "test_storm_events.csv", index=False)
-        storm_df.to_csv(TABLES_DIR / "metrics_storm_only_test.csv", index=False)
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        df_kejadian.to_csv(DIREKTORI_TABEL / "test_storm_events.csv", index=False)
+        df_badai.to_csv(DIREKTORI_TABEL / "metrics_storm_only_test.csv", index=False)
 
-    return events_df, storm_df, storm_masks
+    return df_kejadian, df_badai, mask_per_horizon
 
 
-def evaluate_stratified_test(
-    prepared: PreparedData,
-    bundle: TrainedModelsBundle,
+def evaluasi_berstrata_test(
+    data_siap: DataSiap,
+    kumpulan_model: KumpulanModelTerlatih,
     save: bool = True,
 ) -> pd.DataFrame:
-    """Evaluate Test metrics stratified by Gonzalez (1994) Dst classes plus Extreme (< -234 nT)."""
-    rows: List[Dict[str, object]] = []
-    for h in HORIZONS:
-        y_true = prepared.y["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-        strata_masks = [
+    """Evaluasi metrik Test per strata Dst Gonzalez (1994) ditambah rezim Extreme (< -234 nT)."""
+    baris: List[Dict[str, object]] = []
+    for h in HORIZON:
+        y_true = data_siap.target["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+        strata_mask = [
             ("Quiet (> -30 nT)", y_true > -30.0),
             ("Weak (-50 to -30 nT]", (y_true <= -30.0) & (y_true > -50.0)),
             ("Moderate (-100 to -50 nT]", (y_true <= -50.0) & (y_true > -100.0)),
             ("Intense (<= -100 nT)", y_true <= -100.0),
-            ("Extreme (< -234 nT)", y_true < EXTREME_DST_THRESHOLD),
+            ("Extreme (< -234 nT)", y_true < AMBANG_DST_EKSTREM),
         ]
 
-        for stratum_name, mask in strata_masks:
+        for nama_strata, mask in strata_mask:
             yt = y_true[mask]
-            for model_name in MODEL_ORDER:
-                yp = bundle.preds_test[model_name][h][mask]
+            for nama_model in URUTAN_MODEL:
+                yp = kumpulan_model.prediksi_test[nama_model][h][mask]
                 if len(yt) == 0:
                     continue
-                rows.append(
+                baris.append(
                     {
                         "horizon": h,
-                        "stratum": stratum_name,
-                        "model": model_name,
+                        "stratum": nama_strata,
+                        "model": nama_model,
                         "n": int(len(yt)),
                         "mae": float(mean_absolute_error(yt, yp)),
                         "rmse": float(np.sqrt(mean_squared_error(yt, yp))),
@@ -191,206 +196,210 @@ def evaluate_stratified_test(
                     }
                 )
 
-    strat_df = pd.DataFrame(rows)
+    df_strata = pd.DataFrame(baris)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        strat_df.to_csv(TABLES_DIR / "metrics_stratified_test.csv", index=False)
-    return strat_df
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        df_strata.to_csv(DIREKTORI_TABEL / "metrics_stratified_test.csv", index=False)
+    return df_strata
 
 
-def _block_bootstrap_metrics(
-    timestamps: pd.DatetimeIndex,
+def _metrik_block_bootstrap(
+    timestamp: pd.DatetimeIndex,
     y_true: np.ndarray,
     y_pred: np.ndarray,
-    block_hours: int = 24,
-    n_resamples: int = 1000,
-    seed: int = RANDOM_STATE,
+    jam_blok: int = 24,
+    jumlah_resampel: int = 1000,
+    seed: int = SEED_ACAK,
 ) -> Dict[str, Tuple[float, float, float]]:
-    """Fast exact 24h moving/disjoint block bootstrap for MAE, RMSE, R2 via block-level sufficient statistics."""
-    t0 = timestamps.min()
-    block_ids = ((timestamps - t0).total_seconds() // (block_hours * 3600)).astype(np.int64)
-    _, inverse_idx = np.unique(block_ids, return_inverse=True)
-    n_blocks = int(inverse_idx.max() + 1)
+    """Block Bootstrap 24 jam eksak untuk MAE, RMSE, R2 memakai statistik cukup per blok.
 
-    abs_err = np.abs(y_pred - y_true)
-    sq_err = (y_pred - y_true) ** 2
+    Pendekatan ini menghindari penyalinan matriks besar: cukup agregasi per blok,
+    lalu resampel indeks blok. Hasil identik dengan resampling baris per blok.
+    """
+    t0 = timestamp.min()
+    id_blok = ((timestamp - t0).total_seconds() // (jam_blok * 3600)).astype(np.int64)
+    _, indeks_terbalik = np.unique(id_blok, return_inverse=True)
+    jumlah_blok = int(indeks_terbalik.max() + 1)
 
-    b_n = np.bincount(inverse_idx, minlength=n_blocks).astype(np.float64)
-    b_abs = np.bincount(inverse_idx, weights=abs_err, minlength=n_blocks)
-    b_sq = np.bincount(inverse_idx, weights=sq_err, minlength=n_blocks)
-    b_y = np.bincount(inverse_idx, weights=y_true, minlength=n_blocks)
-    b_y2 = np.bincount(inverse_idx, weights=y_true ** 2, minlength=n_blocks)
+    galat_abs = np.abs(y_pred - y_true)
+    galat_kuadrat = (y_pred - y_true) ** 2
+
+    b_n = np.bincount(indeks_terbalik, minlength=jumlah_blok).astype(np.float64)
+    b_abs = np.bincount(indeks_terbalik, weights=galat_abs, minlength=jumlah_blok)
+    b_sq = np.bincount(indeks_terbalik, weights=galat_kuadrat, minlength=jumlah_blok)
+    b_y = np.bincount(indeks_terbalik, weights=y_true, minlength=jumlah_blok)
+    b_y2 = np.bincount(indeks_terbalik, weights=y_true ** 2, minlength=jumlah_blok)
 
     rng = np.random.default_rng(seed)
-    idx_samples = rng.integers(0, n_blocks, size=(n_resamples, n_blocks))
+    indeks_sampel = rng.integers(0, jumlah_blok, size=(jumlah_resampel, jumlah_blok))
 
-    tot_n = b_n[idx_samples].sum(axis=1)
-    tot_abs = b_abs[idx_samples].sum(axis=1)
-    tot_sq = b_sq[idx_samples].sum(axis=1)
-    tot_y = b_y[idx_samples].sum(axis=1)
-    tot_y2 = b_y2[idx_samples].sum(axis=1)
+    total_n = b_n[indeks_sampel].sum(axis=1)
+    total_abs = b_abs[indeks_sampel].sum(axis=1)
+    total_sq = b_sq[indeks_sampel].sum(axis=1)
+    total_y = b_y[indeks_sampel].sum(axis=1)
+    total_y2 = b_y2[indeks_sampel].sum(axis=1)
 
-    mae_dist = tot_abs / tot_n
-    rmse_dist = np.sqrt(tot_sq / tot_n)
-    ss_tot = tot_y2 - (tot_y ** 2) / tot_n
-    r2_dist = 1.0 - (tot_sq / np.where(ss_tot > 0, ss_tot, np.nan))
+    distribusi_mae = total_abs / total_n
+    distribusi_rmse = np.sqrt(total_sq / total_n)
+    ss_total = total_y2 - (total_y ** 2) / total_n
+    distribusi_r2 = 1.0 - (total_sq / np.where(ss_total > 0, ss_total, np.nan))
 
-    point = _compute_metrics_dict(y_true, y_pred)
+    titik = _hitung_metrik(y_true, y_pred)
     return {
-        "mae": (point["mae"], float(np.nanpercentile(mae_dist, 2.5)), float(np.nanpercentile(mae_dist, 97.5))),
-        "rmse": (point["rmse"], float(np.nanpercentile(rmse_dist, 2.5)), float(np.nanpercentile(rmse_dist, 97.5))),
-        "r2": (point["r2"], float(np.nanpercentile(r2_dist, 2.5)), float(np.nanpercentile(r2_dist, 97.5))),
+        "mae": (titik["mae"], float(np.nanpercentile(distribusi_mae, 2.5)), float(np.nanpercentile(distribusi_mae, 97.5))),
+        "rmse": (titik["rmse"], float(np.nanpercentile(distribusi_rmse, 2.5)), float(np.nanpercentile(distribusi_rmse, 97.5))),
+        "r2": (titik["r2"], float(np.nanpercentile(distribusi_r2, 2.5)), float(np.nanpercentile(distribusi_r2, 97.5))),
     }
 
 
-def compute_bootstrap_ci_test(
-    prepared: PreparedData,
-    bundle: TrainedModelsBundle,
-    storm_masks: Dict[int, np.ndarray],
+def hitung_bootstrap_ci_test(
+    data_siap: DataSiap,
+    kumpulan_model: KumpulanModelTerlatih,
+    mask_badai: Dict[int, np.ndarray],
     save: bool = True,
 ) -> pd.DataFrame:
-    """Compute 24h block bootstrap 95% CIs (1,000 resamples, seed=42) for Global and Storm-Only Test."""
-    test_index = prepared.X_raw["test"].index
-    rows: List[Dict[str, object]] = []
+    """Hitung 24h Block Bootstrap 95% CI (1.000 resampel, seed=42) untuk Global dan Storm-Only Test."""
+    indeks_test = data_siap.X_mentah["test"].index
+    baris: List[Dict[str, object]] = []
 
-    for h in HORIZONS:
-        target_ts = test_index + pd.Timedelta(hours=h)
-        y_true_all = prepared.y["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-        mask_storm = storm_masks[h]
+    for h in HORIZON:
+        timestamp_target = indeks_test + pd.Timedelta(hours=h)
+        y_true_semua = data_siap.target["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+        mask_storm = mask_badai[h]
 
-        for scope_name, mask in [("Global", slice(None)), ("Storm-Only", mask_storm)]:
-            ts_sub = target_ts[mask]
-            yt_sub = y_true_all[mask]
-            for model_name in MODEL_ORDER:
-                yp_sub = bundle.preds_test[model_name][h][mask]
-                res = _block_bootstrap_metrics(ts_sub, yt_sub, yp_sub)
-                for metric_name, (pt, lo, hi) in res.items():
-                    rows.append(
+        for nama_scope, mask in [("Global", slice(None)), ("Storm-Only", mask_storm)]:
+            ts_sub = timestamp_target[mask]
+            yt_sub = y_true_semua[mask]
+            for nama_model in URUTAN_MODEL:
+                yp_sub = kumpulan_model.prediksi_test[nama_model][h][mask]
+                hasil = _metrik_block_bootstrap(ts_sub, yt_sub, yp_sub)
+                for nama_metrik, (titik, bawah, atas) in hasil.items():
+                    baris.append(
                         {
-                            "scope": scope_name,
+                            "scope": nama_scope,
                             "horizon": h,
-                            "model": model_name,
-                            "metric": metric_name,
-                            "point_estimate": pt,
-                            "ci95_low": lo,
-                            "ci95_high": hi,
+                            "model": nama_model,
+                            "metric": nama_metrik,
+                            "point_estimate": titik,
+                            "ci95_low": bawah,
+                            "ci95_high": atas,
                             "n_samples": int(len(yt_sub)),
                             "n_resamples": 1000,
                             "block_hours": 24,
                         }
                     )
 
-    ci_df = pd.DataFrame(rows)
+    df_ci = pd.DataFrame(baris)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        ci_df.to_csv(TABLES_DIR / "bootstrap_ci_test.csv", index=False)
-    return ci_df
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        df_ci.to_csv(DIREKTORI_TABEL / "bootstrap_ci_test.csv", index=False)
+    return df_ci
 
 
-def evaluate_2024_case_studies(
-    prepared: PreparedData,
-    bundle: TrainedModelsBundle,
-    horizons_to_export: Tuple[int, ...] = (1, 3, 6),
+def evaluasi_studi_kasus_2024(
+    data_siap: DataSiap,
+    kumpulan_model: KumpulanModelTerlatih,
+    horizon_ekspor: Tuple[int, ...] = (1, 3, 6),
     save: bool = True,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """Extract May 2024 G5 and Oct 2024 G4 operational case-study series and summary metrics."""
-    test_raw = prepared.X_raw["test"]
-    ts_rows: List[pd.DataFrame] = []
-    summary_rows: List[Dict[str, object]] = []
+    """Ambil deret waktu dan ringkasan metrik studi kasus operasional Badai G5 Mei dan G4 Oktober 2024."""
+    test_mentah = data_siap.X_mentah["test"]
+    baris_deret: List[pd.DataFrame] = []
+    baris_ringkasan: List[Dict[str, object]] = []
 
-    for event_name, (start_str, end_str) in CASE_STUDIES_2024.items():
-        start_ts = pd.Timestamp(start_str)
-        end_ts = pd.Timestamp(end_str)
+    for nama_event, (teks_awal, teks_akhir) in STUDI_KASUS_2024.items():
+        ts_awal = pd.Timestamp(teks_awal)
+        ts_akhir = pd.Timestamp(teks_akhir)
 
-        for h in horizons_to_export:
-            target_ts = test_raw.index + pd.Timedelta(hours=h)
-            mask = (target_ts >= start_ts) & (target_ts <= end_ts)
-            yt = prepared.y["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)[mask]
+        for h in horizon_ekspor:
+            timestamp_target = test_mentah.index + pd.Timedelta(hours=h)
+            mask = (timestamp_target >= ts_awal) & (timestamp_target <= ts_akhir)
+            yt = data_siap.target["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)[mask]
 
-            # Concurrent solar wind at target time (from splits_raw_nan['test'] aligned to target_ts)
-            sub_target_ts = target_ts[mask]
-            sw_at_target = prepared.splits_raw_nan["test"].reindex(sub_target_ts)
+            # Angin surya sesaat pada timestamp target (dari split mentah Test).
+            ts_target_sub = timestamp_target[mask]
+            angin_surya = data_siap.split_mentah_nan["test"].reindex(ts_target_sub)
 
-            df_ev = pd.DataFrame(
+            df_event = pd.DataFrame(
                 {
-                    "event_name": event_name,
+                    "event_name": nama_event,
                     "horizon": h,
-                    "issue_timestamp_utc": test_raw.index[mask].astype(str),
-                    "target_timestamp_utc": sub_target_ts.astype(str),
-                    "bz_gsm_at_target": sw_at_target["bz_gsm"].to_numpy(dtype=np.float64),
-                    "vsw_at_target": sw_at_target["vsw"].to_numpy(dtype=np.float64),
-                    "ey_at_target": sw_at_target["ey"].to_numpy(dtype=np.float64),
-                    "pdyn_at_target": sw_at_target["pdyn"].to_numpy(dtype=np.float64),
+                    "issue_timestamp_utc": test_mentah.index[mask].astype(str),
+                    "target_timestamp_utc": ts_target_sub.astype(str),
+                    "bz_gsm_at_target": angin_surya["bz_gsm"].to_numpy(dtype=np.float64),
+                    "vsw_at_target": angin_surya["vsw"].to_numpy(dtype=np.float64),
+                    "ey_at_target": angin_surya["ey"].to_numpy(dtype=np.float64),
+                    "pdyn_at_target": angin_surya["pdyn"].to_numpy(dtype=np.float64),
                     "dst_observed": yt,
-                    "pred_persistence": bundle.preds_test["Persistence Baseline"][h][mask],
-                    "pred_lr": bundle.preds_test["Linear Regression"][h][mask],
-                    "pred_rf": bundle.preds_test["Random Forest Regressor"][h][mask],
+                    "pred_persistence": kumpulan_model.prediksi_test["Persistence Baseline"][h][mask],
+                    "pred_lr": kumpulan_model.prediksi_test["Linear Regression"][h][mask],
+                    "pred_rf": kumpulan_model.prediksi_test["Random Forest Regressor"][h][mask],
                 }
             )
-            ts_rows.append(df_ev)
+            baris_deret.append(df_event)
 
-            peak_idx = int(np.argmin(yt))
-            peak_obs = float(yt[peak_idx])
-            peak_ts = str(sub_target_ts[peak_idx].isoformat())
+            indeks_puncak = int(np.argmin(yt))
+            nilai_puncak = float(yt[indeks_puncak])
+            ts_puncak = str(ts_target_sub[indeks_puncak].isoformat())
 
-            for model_name, col_name in [
+            for nama_model, nama_kolom in [
                 ("Persistence Baseline", "pred_persistence"),
                 ("Linear Regression", "pred_lr"),
                 ("Random Forest Regressor", "pred_rf"),
             ]:
-                yp = df_ev[col_name].to_numpy(dtype=np.float64)
-                m = _compute_metrics_dict(yt, yp)
+                yp = df_event[nama_kolom].to_numpy(dtype=np.float64)
+                metrik = _hitung_metrik(yt, yp)
                 pred_min = float(np.min(yp))
-                pred_at_obs_peak = float(yp[peak_idx])
-                summary_rows.append(
+                pred_pada_puncak = float(yp[indeks_puncak])
+                baris_ringkasan.append(
                     {
-                        "event_name": event_name,
+                        "event_name": nama_event,
                         "horizon": h,
-                        "model": model_name,
-                        "n": m["n"],
-                        "mae": m["mae"],
-                        "rmse": m["rmse"],
-                        "r2": m["r2"],
-                        "bias": m["bias"],
-                        "obs_peak_utc": peak_ts,
-                        "obs_min_dst": peak_obs,
+                        "model": nama_model,
+                        "n": metrik["n"],
+                        "mae": metrik["mae"],
+                        "rmse": metrik["rmse"],
+                        "r2": metrik["r2"],
+                        "bias": metrik["bias"],
+                        "obs_peak_utc": ts_puncak,
+                        "obs_min_dst": nilai_puncak,
                         "pred_min_dst": pred_min,
-                        "pred_at_obs_peak": pred_at_obs_peak,
-                        "peak_amplitude_error_nT": pred_min - peak_obs,
-                        "at_peak_error_nT": pred_at_obs_peak - peak_obs,
+                        "pred_at_obs_peak": pred_pada_puncak,
+                        "peak_amplitude_error_nT": pred_min - nilai_puncak,
+                        "at_peak_error_nT": pred_pada_puncak - nilai_puncak,
                     }
                 )
 
-    case_ts_df = pd.concat(ts_rows, ignore_index=True)
-    case_sum_df = pd.DataFrame(summary_rows)
+    df_deret = pd.concat(baris_deret, ignore_index=True)
+    df_ringkasan = pd.DataFrame(baris_ringkasan)
 
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        case_ts_df.to_csv(TABLES_DIR / "case_studies_2024.csv", index=False)
-        case_sum_df.to_csv(TABLES_DIR / "case_studies_summary.csv", index=False)
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        df_deret.to_csv(DIREKTORI_TABEL / "case_studies_2024.csv", index=False)
+        df_ringkasan.to_csv(DIREKTORI_TABEL / "case_studies_summary.csv", index=False)
 
-    return case_ts_df, case_sum_df
+    return df_deret, df_ringkasan
 
 
-def run_all_evaluations(
-    prepared: PreparedData,
-    bundle: TrainedModelsBundle,
+def jalankan_semua_evaluasi(
+    data_siap: DataSiap,
+    kumpulan_model: KumpulanModelTerlatih,
     save: bool = True,
-) -> EvaluationBundle:
-    """Execute full evaluation suite and export all tables."""
-    global_val, global_test = evaluate_global_splits(prepared, bundle, save=save)
-    storm_events_test, storm_only_test, storm_masks = evaluate_storm_only_test(prepared, bundle, save=save)
-    stratified_test = evaluate_stratified_test(prepared, bundle, save=save)
-    bootstrap_ci_test = compute_bootstrap_ci_test(prepared, bundle, storm_masks=storm_masks, save=save)
-    case_studies_2024, case_studies_summary = evaluate_2024_case_studies(prepared, bundle, save=save)
+) -> KumpulanEvaluasi:
+    """Jalankan seluruh rangkaian evaluasi dan ekspor semua tabel."""
+    global_val, global_test = evaluasi_split_global(data_siap, kumpulan_model, save=save)
+    kejadian_badai_test, hanya_badai_test, mask_badai = evaluasi_hanya_badai_test(data_siap, kumpulan_model, save=save)
+    berstrata_test = evaluasi_berstrata_test(data_siap, kumpulan_model, save=save)
+    bootstrap_ci_test = hitung_bootstrap_ci_test(data_siap, kumpulan_model, mask_badai=mask_badai, save=save)
+    studi_kasus_2024, ringkasan_studi_kasus = evaluasi_studi_kasus_2024(data_siap, kumpulan_model, save=save)
 
-    return EvaluationBundle(
+    return KumpulanEvaluasi(
         global_val=global_val,
         global_test=global_test,
-        storm_events_test=storm_events_test,
-        storm_only_test=storm_only_test,
-        stratified_test=stratified_test,
+        kejadian_badai_test=kejadian_badai_test,
+        hanya_badai_test=hanya_badai_test,
+        berstrata_test=berstrata_test,
         bootstrap_ci_test=bootstrap_ci_test,
-        case_studies_2024=case_studies_2024,
-        case_studies_summary=case_studies_summary,
+        studi_kasus_2024=studi_kasus_2024,
+        ringkasan_studi_kasus=ringkasan_studi_kasus,
     )

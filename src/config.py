@@ -1,20 +1,30 @@
-"""Configuration constants, NASA OMNI2 fill-value mappings, and split definitions."""
+"""Konstanta konfigurasi, pemetaan nilai cacat NASA OMNI2, dan definisi pembagian data.
+
+Berkas ini menjadi satu-satunya sumber kebenaran untuk path, ambang evaluasi,
+kelompok fitur, dan pembagian kronologis. Modul lain mengimpor nama-nama di sini
+agar tidak ada angka atau path yang ditulis ulang di banyak tempat.
+"""
 
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_INTERIM_PATH = PROJECT_ROOT / "data" / "interim" / "omni2_raw_2015_2025.parquet"
-ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
-TABLES_DIR = ARTIFACTS_DIR / "tables"
-FIGURES_DIR = ARTIFACTS_DIR / "figures"
-MODELS_DIR = ARTIFACTS_DIR / "models"
+# ---------------------------------------------------------------------------
+# Path proyek dan direktori keluaran
+# ---------------------------------------------------------------------------
+AKAR_PROYEK = Path(__file__).resolve().parent.parent
+PATH_DATA_INTERIM = AKAR_PROYEK / "data" / "interim" / "omni2_raw_2015_2025.parquet"
+DIREKTORI_ARTEFAK = AKAR_PROYEK / "artifacts"
+DIREKTORI_TABEL = DIREKTORI_ARTEFAK / "tables"
+DIREKTORI_GAMBAR = DIREKTORI_ARTEFAK / "figures"
+DIREKTORI_MODEL = DIREKTORI_ARTEFAK / "models"
 
-HORIZONS = [1, 2, 3, 4, 5, 6]
-LAGS = [1, 2, 3, 6, 12]
-RANDOM_STATE = 42
+# Horizon peramalan (jam ke depan) dan panjang lag yang dipakai fitur kausal.
+HORIZON = [1, 2, 3, 4, 5, 6]
+LAG = [1, 2, 3, 6, 12]
+SEED_ACAK = 42
 
-# Exact NASA SPDF OMNI2 fill values per variable
-OMNI2_FILL_VALUES = {
+# Nilai cacat sensor resmi NASA per variabel OMNI2.
+# Nilai ini diganti NaN sebelum interpolasi agar tidak dianggap pengamatan nyata.
+NILAI_CACAT_OMNI2 = {
     "b_scalar": 999.9,
     "bx_gse_gsm": 999.9,
     "by_gsm": 999.9,
@@ -35,16 +45,19 @@ OMNI2_FILL_VALUES = {
     "ae": 9999,
 }
 
-# Chronological split boundaries (inclusive years)
-SPLIT_YEARS = {
+# Batas tahun pembagian kronologis (inklusif). Data dipisah lebih dulu,
+# sebelum interpolasi, pembuatan lag, dan penskalaan, untuk mencegah kebocoran.
+TAHUN_SPLIT = {
     "train": (2015, 2021),
     "val": (2022, 2023),
     "test": (2024, 2025),
 }
 
-# Feature groups
-REQUIRED_SOLAR_WIND_FEATURES = ["bz_gsm", "vsw", "ey", "pdyn", "b_scalar"]
-SUPPORTING_OMNI2_FEATURES = [
+# ---------------------------------------------------------------------------
+# Kelompok fitur (total 53 fitur)
+# ---------------------------------------------------------------------------
+FITUR_INTI_ANGIN_SURYA = ["bz_gsm", "vsw", "ey", "pdyn", "b_scalar"]
+FITUR_PENDUKUNG_OMNI2 = [
     "bx_gse_gsm",
     "by_gsm",
     "proton_density",
@@ -54,7 +67,7 @@ SUPPORTING_OMNI2_FEATURES = [
     "ae",
     "dst",
 ]
-MISSING_FLAG_COLS = [
+KOLOM_FLAG_HILANG = [
     "bz_gsm",
     "vsw",
     "ey",
@@ -68,8 +81,8 @@ MISSING_FLAG_COLS = [
     "alfven_mach",
     "ae",
 ]
-LAG_BASE_COLS = ["bz_gsm", "vsw", "ey", "pdyn", "b_scalar", "dst"]
-PHYSICS_FEATURES = [
+KOLOM_DASAR_LAG = ["bz_gsm", "vsw", "ey", "pdyn", "b_scalar", "dst"]
+FITUR_FISIKA = [
     "bs",
     "vbs",
     "bz_trend_6h",
@@ -80,26 +93,29 @@ PHYSICS_FEATURES = [
     "accum_energy_6h",
     "bs_duration_6h",
 ]
-AUTOREGRESSIVE_DST_FEATURES = [
+# Delapan fitur autoregresif Dst yang dihapus pada uji ablasi (53 -> 45 fitur).
+FITUR_AUTOREGRESIF_DST = [
     "dst",
     "delta_dst_1h",
     "delta_dst_3h",
-    *[f"dst_lag_{lag}h" for lag in LAGS],
+    *[f"dst_lag_{lag}h" for lag in LAG],
 ]
 
-# Evaluation thresholds & case studies
-STORM_PEAK_THRESHOLD = -75.0
-STORM_WINDOW_HOURS = 24
-EXTREME_DST_THRESHOLD = -234.0
-INTERPOLATION_LIMIT_HOURS = 6
+# ---------------------------------------------------------------------------
+# Ambang evaluasi dan jendela studi kasus
+# ---------------------------------------------------------------------------
+AMBANG_PUNCAK_BADAI = -75.0      # syarat puncak badai untuk protokol Storm-Only
+JAM_JENDELA_BADAI = 24           # perluasan +-24 jam di sekitar puncak
+AMBANG_DST_EKSTREM = -234.0      # minimum Dst data Train; batas ekstrapolasi RF
+BATAS_JAM_INTERPOLASI = 6        # panjang maksimum celah yang diinterpolasi (jam)
 
-CASE_STUDIES_2024 = {
+STUDI_KASUS_2024 = {
     "May_2024_G5": ("2024-05-09 00:00:00+00:00", "2024-05-14 23:00:00+00:00"),
     "Oct_2024_G4": ("2024-10-09 00:00:00+00:00", "2024-10-14 23:00:00+00:00"),
 }
 
-# Stratified Dst bins (Gonzalez et al., 1994)
-DST_STRATA_ORDER = [
+# Urutan strata intensitas Dst menurut Gonzalez dkk. (1994).
+URUTAN_STRATA_DST = [
     "Quiet (> -30 nT)",
     "Weak (-50 to -30 nT]",
     "Moderate (-100 to -50 nT]",

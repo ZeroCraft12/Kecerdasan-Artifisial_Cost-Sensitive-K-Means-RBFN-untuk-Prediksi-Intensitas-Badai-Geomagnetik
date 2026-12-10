@@ -1,4 +1,4 @@
-"""End-to-end training, evaluation, and plotting pipeline for Dst forecasting."""
+"""Pipeline end-to-end pelatihan, evaluasi, dan plotting untuk peramalan Dst."""
 
 from __future__ import annotations
 
@@ -7,54 +7,58 @@ import sys
 import time
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+AKAR_PROYEK = Path(__file__).resolve().parent.parent
+if str(AKAR_PROYEK) not in sys.path:
+    sys.path.insert(0, str(AKAR_PROYEK))
 
-from src.data_prep import prepare_datasets
-from src.evaluation import run_all_evaluations
-from src.models import train_or_load_all_models
-from src.plotting import generate_all_figures
+from src.data_prep import siapkan_dataset
+from src.evaluation import jalankan_semua_evaluasi
+from src.models import latih_atau_muat_semua_model
+from src.plotting import buat_semua_grafik
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Dst multi-horizon forecasting pipeline.")
+    parser = argparse.ArgumentParser(description="Jalankan pipeline peramalan Dst multi-horizon.")
     parser.add_argument(
         "--use-cached-rf",
         action="store_true",
-        help="Reuse cached RF models and tuning/importance/ablation tables if already generated.",
+        help="Pakai kembali model RF dan tabel tuning/importance/ablasi yang sudah ada bila tersedia.",
     )
     args = parser.parse_args()
 
-    t_start = time.perf_counter()
+    waktu_mulai = time.perf_counter()
 
-    print("[1/4] Preparing leak-free datasets & EDA summaries...", flush=True)
+    print("[1/4] Menyiapkan dataset bebas kebocoran & ringkasan EDA...", flush=True)
     t0 = time.perf_counter()
-    prepared = prepare_datasets(save_tables=True)
-    print(f"  Done in {time.perf_counter() - t0:.2f}s | Features: {len(prepared.feature_cols)} | "
-          f"Train={len(prepared.X_scaled['train']):,}, Val={len(prepared.X_scaled['val']):,}, Test={len(prepared.X_scaled['test']):,}", flush=True)
+    data_siap = siapkan_dataset(save_tables=True)
+    print(
+        f"  Selesai dalam {time.perf_counter() - t0:.2f} detik | Fitur: {len(data_siap.kolom_fitur)} | "
+        f"Train={len(data_siap.X_skala['train']):,}, Val={len(data_siap.X_skala['val']):,}, "
+        f"Test={len(data_siap.X_skala['test']):,}",
+        flush=True,
+    )
 
-    print("[2/4] Computing VIF, training LR, tuning & training RF, interpretability & ablation...", flush=True)
+    print("[2/4] Menghitung VIF, melatih LR, menyetel & melatih RF, interpretabilitas & ablasi...", flush=True)
     t0 = time.perf_counter()
-    models_bundle = train_or_load_all_models(prepared, use_cached_rf=args.use_cached_rf, save=True)
-    print(f"  Done in {time.perf_counter() - t0:.2f}s", flush=True)
+    kumpulan_model = latih_atau_muat_semua_model(data_siap, use_cached_rf=args.use_cached_rf, save=True)
+    print(f"  Selesai dalam {time.perf_counter() - t0:.2f} detik", flush=True)
 
-    print("[3/4] Running Global, Storm-Only, Stratified, Block Bootstrap CI, and 2024 Case Study evaluations...", flush=True)
+    print("[3/4] Menjalankan evaluasi Global, Storm-Only, Berstrata, Block Bootstrap CI, & studi kasus 2024...", flush=True)
     t0 = time.perf_counter()
-    eval_bundle = run_all_evaluations(prepared, models_bundle, save=True)
-    print(f"  Done in {time.perf_counter() - t0:.2f}s", flush=True)
+    kumpulan_eval = jalankan_semua_evaluasi(data_siap, kumpulan_model, save=True)
+    print(f"  Selesai dalam {time.perf_counter() - t0:.2f} detik", flush=True)
 
-    print("[4/4] Generating 8 300-DPI figures...", flush=True)
+    print("[4/4] Membuat 8 grafik 300 DPI...", flush=True)
     t0 = time.perf_counter()
-    fig_paths = generate_all_figures(prepared, models_bundle, eval_bundle)
-    print(f"  Done in {time.perf_counter() - t0:.2f}s | Figures saved: {len(fig_paths)}", flush=True)
+    daftar_grafik = buat_semua_grafik(data_siap, kumpulan_model, kumpulan_eval)
+    print(f"  Selesai dalam {time.perf_counter() - t0:.2f} detik | Grafik tersimpan: {len(daftar_grafik)}", flush=True)
 
-    total_sec = time.perf_counter() - t_start
-    print(f"\n=== PIPELINE COMPLETE in {total_sec:.2f}s ===")
-    print("\nGlobal Test Metrics (2024-2025):")
-    print(eval_bundle.global_test.to_string(index=False))
-    print("\nStorm-Only Test Metrics (2024-2025):")
-    print(eval_bundle.storm_only_test.to_string(index=False))
+    total_detik = time.perf_counter() - waktu_mulai
+    print(f"\n=== PIPELINE SELESAI dalam {total_detik:.2f} detik ===")
+    print("\nMetrik Global Test (2024-2025):")
+    print(kumpulan_eval.global_test.to_string(index=False))
+    print("\nMetrik Storm-Only Test (2024-2025):")
+    print(kumpulan_eval.hanya_badai_test.to_string(index=False))
 
 
 if __name__ == "__main__":

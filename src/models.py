@@ -1,4 +1,4 @@
-"""Model training, VIF diagnostics, RF validation tuning, interpretability, and ablation."""
+"""Pelatihan model, diagnostik VIF, penyetelan RF pada Validation, interpretabilitas, dan ablasi."""
 
 from __future__ import annotations
 
@@ -16,128 +16,134 @@ from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from src.config import HORIZONS, MODELS_DIR, RANDOM_STATE, TABLES_DIR
-from src.data_prep import PreparedData
+from src.config import DIREKTORI_MODEL, DIREKTORI_TABEL, HORIZON, SEED_ACAK
+from src.data_prep import DataSiap
 
 
 @dataclass
-class TrainedModelsBundle:
-    """Container for trained models, predictions, and diagnostic tables."""
+class KumpulanModelTerlatih:
+    """Wadah model terlatih, prediksi, dan tabel diagnostik.
 
-    lr_models: Dict[int, LinearRegression]
-    rf_models: Dict[int, RandomForestRegressor]
-    best_rf_params: Dict[int, Dict[str, object]]
-    preds_val: Dict[str, Dict[int, np.ndarray]]
-    preds_test: Dict[str, Dict[int, np.ndarray]]
-    vif_df: pd.DataFrame
-    lr_coef_df: pd.DataFrame
-    rf_tuning_df: pd.DataFrame
-    rf_importance_df: pd.DataFrame
-    ablation_df: pd.DataFrame
-    compute_efficiency_df: pd.DataFrame
+    Catatan kontrak: nama kolom CSV dan nama berkas tidak diubah agar tetap
+    cocok dengan laporan, notebook, dan pemeriksaan reproduksi Jalur B/Jalur C.
+    """
+
+    model_lr: Dict[int, LinearRegression]
+    model_rf: Dict[int, RandomForestRegressor]
+    parameter_rf_terbaik: Dict[int, Dict[str, object]]
+    prediksi_val: Dict[str, Dict[int, np.ndarray]]
+    prediksi_test: Dict[str, Dict[int, np.ndarray]]
+    tabel_vif: pd.DataFrame
+    tabel_koefisien_lr: pd.DataFrame
+    tabel_tuning_rf: pd.DataFrame
+    tabel_kepentingan_rf: pd.DataFrame
+    tabel_ablasi: pd.DataFrame
+    tabel_efisiensi: pd.DataFrame
 
 
-def _calc_reg_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Tuple[float, float, float]:
-    """Return (MAE, RMSE, R2)."""
+def _hitung_metrik_regresi(y_true: np.ndarray, y_pred: np.ndarray) -> Tuple[float, float, float]:
+    """Kembalikan (MAE, RMSE, R2)."""
     mae = float(mean_absolute_error(y_true, y_pred))
     rmse = float(np.sqrt(mean_squared_error(y_true, y_pred)))
     r2 = float(r2_score(y_true, y_pred))
     return mae, rmse, r2
 
 
-def compute_vif_and_collinearity(X_train_scaled: pd.DataFrame, save: bool = True) -> pd.DataFrame:
-    """Compute exact VIF via LinearRegression (1/(1-R^2_j)) and |r|>=0.90 pairs on X_train."""
-    cols = list(X_train_scaled.columns)
-    X_mat = X_train_scaled.to_numpy(dtype=np.float64)
-    corr_mat = X_train_scaled.corr().abs()
+def hitung_vif_dan_kolinearitas(X_train_skala: pd.DataFrame, save: bool = True) -> pd.DataFrame:
+    """Hitung VIF eksak via LinearRegression (1/(1-R^2_j)) dan pasangan |r|>=0.90 pada X_train."""
+    kolom = list(X_train_skala.columns)
+    X_matriks = X_train_skala.to_numpy(dtype=np.float64)
+    matriks_korelasi = X_train_skala.corr().abs()
 
-    rows = []
-    for idx, col in enumerate(cols):
-        y_j = X_mat[:, idx]
-        X_other = np.delete(X_mat, idx, axis=1)
-        reg = LinearRegression()
-        reg.fit(X_other, y_j)
-        r2_j = float(reg.score(X_other, y_j))
-        denom = 1.0 - r2_j
-        vif_val = float(np.inf) if denom <= 1e-12 else float(1.0 / denom)
+    baris = []
+    for idx, nama_kolom in enumerate(kolom):
+        y_j = X_matriks[:, idx]
+        X_lain = np.delete(X_matriks, idx, axis=1)
+        regresi = LinearRegression()
+        regresi.fit(X_lain, y_j)
+        r2_j = float(regresi.score(X_lain, y_j))
+        penyebut = 1.0 - r2_j
+        nilai_vif = float(np.inf) if penyebut <= 1e-12 else float(1.0 / penyebut)
 
-        corr_series = corr_mat[col].drop(labels=[col])
-        max_partner = str(corr_series.idxmax())
-        max_r = float(corr_series.max())
+        deret_korelasi = matriks_korelasi[nama_kolom].drop(labels=[nama_kolom])
+        pasangan_maks = str(deret_korelasi.idxmax())
+        r_maks = float(deret_korelasi.max())
 
-        signed_corr = X_train_scaled.corr()[col].drop(labels=[col])
-        high_partners = signed_corr[signed_corr.abs() >= 0.90].sort_values(key=lambda s: s.abs(), ascending=False)
-        high_str = "; ".join([f"{p} (r={v:+.3f})" for p, v in high_partners.items()])
+        korelasi_bertanda = X_train_skala.corr()[nama_kolom].drop(labels=[nama_kolom])
+        pasangan_tinggi = korelasi_bertanda[korelasi_bertanda.abs() >= 0.90].sort_values(
+            key=lambda s: s.abs(), ascending=False
+        )
+        teks_tinggi = "; ".join([f"{p} (r={v:+.3f})" for p, v in pasangan_tinggi.items()])
 
-        rows.append(
+        baris.append(
             {
-                "feature": col,
+                "feature": nama_kolom,
                 "r2_against_others": r2_j,
-                "vif": vif_val,
-                "max_abs_corr": max_r,
-                "most_correlated_feature": max_partner,
-                "num_pairs_abs_r_ge_090": int(len(high_partners)),
-                "high_corr_partners_ge_090": high_str,
+                "vif": nilai_vif,
+                "max_abs_corr": r_maks,
+                "most_correlated_feature": pasangan_maks,
+                "num_pairs_abs_r_ge_090": int(len(pasangan_tinggi)),
+                "high_corr_partners_ge_090": teks_tinggi,
             }
         )
 
-    vif_df = pd.DataFrame(rows).sort_values("vif", ascending=False).reset_index(drop=True)
+    tabel_vif = pd.DataFrame(baris).sort_values("vif", ascending=False).reset_index(drop=True)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        vif_df.to_csv(TABLES_DIR / "multicollinearity_vif.csv", index=False)
-    return vif_df
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel_vif.to_csv(DIREKTORI_TABEL / "multicollinearity_vif.csv", index=False)
+    return tabel_vif
 
 
-def train_linear_regression_models(
-    prepared: PreparedData,
+def latih_model_regresi_linear(
+    data_siap: DataSiap,
     save: bool = True,
 ) -> Tuple[Dict[int, LinearRegression], pd.DataFrame, Dict[int, float]]:
-    """Fit LinearRegression on Train scaled features for h=1..6 and export standardized coefficients."""
-    X_tr = prepared.X_scaled["train"].to_numpy(dtype=np.float64)
-    feature_cols = prepared.feature_cols
+    """Fit LinearRegression pada fitur Train berskala untuk h=1..6 dan ekspor koefisien terstandardisasi."""
+    X_train = data_siap.X_skala["train"].to_numpy(dtype=np.float64)
+    kolom_fitur = data_siap.kolom_fitur
 
-    models: Dict[int, LinearRegression] = {}
-    train_times: Dict[int, float] = {}
-    coef_rows: List[Dict[str, object]] = []
+    model: Dict[int, LinearRegression] = {}
+    waktu_latih: Dict[int, float] = {}
+    baris_koefisien: List[Dict[str, object]] = []
 
     if save:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
+        DIREKTORI_MODEL.mkdir(parents=True, exist_ok=True)
 
-    for h in HORIZONS:
-        y_tr = prepared.y["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+    for h in HORIZON:
+        y_train = data_siap.target["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
         t0 = time.perf_counter()
         lr = LinearRegression()
-        lr.fit(X_tr, y_tr)
-        train_times[h] = float(time.perf_counter() - t0)
-        models[h] = lr
+        lr.fit(X_train, y_train)
+        waktu_latih[h] = float(time.perf_counter() - t0)
+        model[h] = lr
 
         if save:
-            joblib.dump(lr, MODELS_DIR / f"lr_h{h}.joblib")
+            joblib.dump(lr, DIREKTORI_MODEL / f"lr_h{h}.joblib")
 
-        abs_coefs = np.abs(lr.coef_)
-        ranks = pd.Series(abs_coefs).rank(ascending=False, method="min").astype(int).to_numpy()
-        for feat, coef_val, abs_val, rnk in zip(feature_cols, lr.coef_, abs_coefs, ranks):
-            coef_rows.append(
+        koef_abs = np.abs(lr.coef_)
+        peringkat = pd.Series(koef_abs).rank(ascending=False, method="min").astype(int).to_numpy()
+        for nama_fitur, nilai_koef, nilai_abs, peringkat_ke in zip(kolom_fitur, lr.coef_, koef_abs, peringkat):
+            baris_koefisien.append(
                 {
                     "horizon": h,
                     "intercept": float(lr.intercept_),
-                    "feature": feat,
-                    "coef_standardized": float(coef_val),
-                    "abs_coef_standardized": float(abs_val),
-                    "rank_abs_coef": int(rnk),
+                    "feature": nama_fitur,
+                    "coef_standardized": float(nilai_koef),
+                    "abs_coef_standardized": float(nilai_abs),
+                    "rank_abs_coef": int(peringkat_ke),
                 }
             )
 
-    coef_df = pd.DataFrame(coef_rows)
+    tabel_koefisien = pd.DataFrame(baris_koefisien)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        coef_df.to_csv(TABLES_DIR / "linear_coefficients.csv", index=False)
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel_koefisien.to_csv(DIREKTORI_TABEL / "linear_coefficients.csv", index=False)
 
-    return models, coef_df, train_times
+    return model, tabel_koefisien, waktu_latih
 
 
-def _resolve_horizon_group(h: int) -> int:
-    """Map each horizon to its tuning representative (1->1, 2->1, 3->3, 4->3, 5->6, 6->6)."""
+def _tentukan_kelompok_horizon(h: int) -> int:
+    """Petakan horizon ke perwakilan penyetelan (1->1, 2->1, 3->3, 4->3, 5->6, 6->6)."""
     if h in (1, 2):
         return 1
     if h in (3, 4):
@@ -145,257 +151,263 @@ def _resolve_horizon_group(h: int) -> int:
     return 6
 
 
-def tune_and_train_random_forest(
-    prepared: PreparedData,
+def setel_dan_latih_random_forest(
+    data_siap: DataSiap,
     use_cached: bool = False,
     save: bool = True,
 ) -> Tuple[Dict[int, RandomForestRegressor], pd.DataFrame, Dict[int, Dict[str, object]], Dict[int, float]]:
-    """Systematically tune RF on Validation (2022-2023) across representative horizons, then refit 200-tree models on Train."""
-    tuning_csv = TABLES_DIR / "rf_tuning_validation.csv"
-    times_json = MODELS_DIR / "rf_train_times.json"
-    cached_paths = [MODELS_DIR / f"rf_h{h}.joblib" for h in HORIZONS]
+    """Setel RF pada Validation (2022-2023) di horizon perwakilan, lalu latih ulang 200 pohon pada Train."""
+    csv_tuning = DIREKTORI_TABEL / "rf_tuning_validation.csv"
+    json_waktu = DIREKTORI_MODEL / "rf_train_times.json"
+    path_cache = [DIREKTORI_MODEL / f"rf_h{h}.joblib" for h in HORIZON]
 
-    if use_cached and tuning_csv.exists() and all(p.exists() for p in cached_paths):
-        tuning_df = pd.read_csv(tuning_csv)
-        models = {h: joblib.load(MODELS_DIR / f"rf_h{h}.joblib") for h in HORIZONS}
-        saved_times = json.loads(times_json.read_text(encoding="utf-8")) if times_json.exists() else {}
-        best_params: Dict[int, Dict[str, object]] = {}
-        train_times: Dict[int, float] = {}
-        for h in HORIZONS:
-            rf = models[h]
-            best_params[h] = {
+    # Jalur cepat: pakai kembali hasil tuning dan model RF yang sudah tersimpan.
+    if use_cached and csv_tuning.exists() and all(p.exists() for p in path_cache):
+        tabel_tuning = pd.read_csv(csv_tuning)
+        model = {h: joblib.load(DIREKTORI_MODEL / f"rf_h{h}.joblib") for h in HORIZON}
+        waktu_tersimpan = json.loads(json_waktu.read_text(encoding="utf-8")) if json_waktu.exists() else {}
+        parameter_terbaik: Dict[int, Dict[str, object]] = {}
+        waktu_latih: Dict[int, float] = {}
+        for h in HORIZON:
+            rf = model[h]
+            parameter_terbaik[h] = {
                 "max_depth": rf.max_depth,
                 "min_samples_leaf": rf.min_samples_leaf,
                 "max_features": rf.max_features,
                 "n_estimators": rf.n_estimators,
             }
-            train_times[h] = float(saved_times.get(str(h), np.nan))
-        return models, tuning_df, best_params, train_times
+            waktu_latih[h] = float(waktu_tersimpan.get(str(h), np.nan))
+        return model, tabel_tuning, parameter_terbaik, waktu_latih
 
-    X_tr = prepared.X_scaled["train"].to_numpy(dtype=np.float64)
-    X_va = prepared.X_scaled["val"].to_numpy(dtype=np.float64)
+    X_train = data_siap.X_skala["train"].to_numpy(dtype=np.float64)
+    X_val = data_siap.X_skala["val"].to_numpy(dtype=np.float64)
 
-    param_grid = list(
+    # Grid 16 kombinasi: 4 max_depth x 2 min_samples_leaf x 2 max_features.
+    grid_parameter = list(
         itertools.product(
             [12, 18, 24, None],  # max_depth
             [3, 8],               # min_samples_leaf
             ["sqrt", 0.35],       # max_features
         )
     )
-    screen_horizons = [1, 3, 6]
-    n_screen_trees = 50
-    screen_max_samples = 0.5
+    horizon_penyaringan = [1, 3, 6]
+    pohon_penyaringan = 50
+    max_samples_penyaringan = 0.5
 
-    tuning_rows: List[Dict[str, object]] = []
-    rep_best: Dict[int, Dict[str, object]] = {}
+    baris_tuning: List[Dict[str, object]] = []
+    terbaik_per_horizon: Dict[int, Dict[str, object]] = {}
 
-    for h in screen_horizons:
-        y_tr = prepared.y["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-        y_va = prepared.y["val"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+    for h in horizon_penyaringan:
+        y_train = data_siap.target["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+        y_val = data_siap.target["val"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
 
-        best_rmse = np.inf
-        best_cfg: Dict[str, object] = {}
+        rmse_terbaik = np.inf
+        konfigurasi_terbaik: Dict[str, object] = {}
 
-        for max_depth, min_samples_leaf, max_features in param_grid:
+        for max_depth, min_samples_leaf, max_features in grid_parameter:
             t0 = time.perf_counter()
-            rf_screen = RandomForestRegressor(
-                n_estimators=n_screen_trees,
+            rf_uji = RandomForestRegressor(
+                n_estimators=pohon_penyaringan,
                 max_depth=max_depth,
                 min_samples_leaf=min_samples_leaf,
                 max_features=max_features,
-                max_samples=screen_max_samples,
-                random_state=RANDOM_STATE,
+                max_samples=max_samples_penyaringan,
+                random_state=SEED_ACAK,
                 n_jobs=-1,
             )
-            rf_screen.fit(X_tr, y_tr)
-            fit_sec = float(time.perf_counter() - t0)
+            rf_uji.fit(X_train, y_train)
+            detik_fit = float(time.perf_counter() - t0)
 
-            pred_va = rf_screen.predict(X_va)
-            val_mae, val_rmse, val_r2 = _calc_reg_metrics(y_va, pred_va)
+            pred_val = rf_uji.predict(X_val)
+            val_mae, val_rmse, val_r2 = _hitung_metrik_regresi(y_val, pred_val)
 
-            row = {
+            baris = {
                 "horizon": h,
                 "max_depth": "None" if max_depth is None else int(max_depth),
                 "min_samples_leaf": int(min_samples_leaf),
                 "max_features": str(max_features),
-                "n_estimators_screen": n_screen_trees,
-                "max_samples_screen": screen_max_samples,
+                "n_estimators_screen": pohon_penyaringan,
+                "max_samples_screen": max_samples_penyaringan,
                 "val_mae": val_mae,
                 "val_rmse": val_rmse,
                 "val_r2": val_r2,
-                "fit_time_sec": fit_sec,
+                "fit_time_sec": detik_fit,
                 "is_selected": False,
             }
-            tuning_rows.append(row)
+            baris_tuning.append(baris)
 
-            if val_rmse < best_rmse:
-                best_rmse = val_rmse
-                best_cfg = {
+            if val_rmse < rmse_terbaik:
+                rmse_terbaik = val_rmse
+                konfigurasi_terbaik = {
                     "max_depth": max_depth,
                     "min_samples_leaf": min_samples_leaf,
                     "max_features": max_features,
                 }
 
-        rep_best[h] = best_cfg
-        # Flag selected row for this screening horizon
-        for row in reversed(tuning_rows):
+        terbaik_per_horizon[h] = konfigurasi_terbaik
+        # Tandai baris yang terpilih pada horizon penyaringan ini.
+        for baris in reversed(baris_tuning):
             if (
-                row["horizon"] == h
-                and row["max_depth"] == ("None" if best_cfg["max_depth"] is None else int(best_cfg["max_depth"]))
-                and row["min_samples_leaf"] == int(best_cfg["min_samples_leaf"])
-                and row["max_features"] == str(best_cfg["max_features"])
+                baris["horizon"] == h
+                and baris["max_depth"] == ("None" if konfigurasi_terbaik["max_depth"] is None else int(konfigurasi_terbaik["max_depth"]))
+                and baris["min_samples_leaf"] == int(konfigurasi_terbaik["min_samples_leaf"])
+                and baris["max_features"] == str(konfigurasi_terbaik["max_features"])
             ):
-                row["is_selected"] = True
+                baris["is_selected"] = True
                 break
 
-    tuning_df = pd.DataFrame(tuning_rows)
+    tabel_tuning = pd.DataFrame(baris_tuning)
 
-    # Refit best configuration per horizon with n_estimators=200 on full Train (no subsampling)
-    rf_models: Dict[int, RandomForestRegressor] = {}
-    best_params: Dict[int, Dict[str, object]] = {}
-    train_times: Dict[int, float] = {}
+    # Latih ulang konfigurasi terbaik per horizon dengan 200 pohon pada Train penuh (tanpa subsampling).
+    model_rf: Dict[int, RandomForestRegressor] = {}
+    parameter_terbaik: Dict[int, Dict[str, object]] = {}
+    waktu_latih: Dict[int, float] = {}
 
     if save:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        tuning_df.to_csv(tuning_csv, index=False)
+        DIREKTORI_MODEL.mkdir(parents=True, exist_ok=True)
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel_tuning.to_csv(csv_tuning, index=False)
 
-    for h in HORIZONS:
-        rep_h = _resolve_horizon_group(h)
-        cfg = rep_best[rep_h]
-        y_tr = prepared.y["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+    for h in HORIZON:
+        horizon_perwakilan = _tentukan_kelompok_horizon(h)
+        konfigurasi = terbaik_per_horizon[horizon_perwakilan]
+        y_train = data_siap.target["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
 
         t0 = time.perf_counter()
         rf_final = RandomForestRegressor(
             n_estimators=200,
-            max_depth=cfg["max_depth"],
-            min_samples_leaf=cfg["min_samples_leaf"],
-            max_features=cfg["max_features"],
-            random_state=RANDOM_STATE,
+            max_depth=konfigurasi["max_depth"],
+            min_samples_leaf=konfigurasi["min_samples_leaf"],
+            max_features=konfigurasi["max_features"],
+            random_state=SEED_ACAK,
             n_jobs=-1,
         )
-        rf_final.fit(X_tr, y_tr)
-        train_times[h] = float(time.perf_counter() - t0)
+        rf_final.fit(X_train, y_train)
+        waktu_latih[h] = float(time.perf_counter() - t0)
 
-        rf_models[h] = rf_final
-        best_params[h] = {**cfg, "n_estimators": 200, "tuned_from_horizon": rep_h}
+        model_rf[h] = rf_final
+        parameter_terbaik[h] = {
+            **konfigurasi,
+            "n_estimators": 200,
+            "tuned_from_horizon": horizon_perwakilan,
+        }
         if save:
-            joblib.dump(rf_final, MODELS_DIR / f"rf_h{h}.joblib")
+            joblib.dump(rf_final, DIREKTORI_MODEL / f"rf_h{h}.joblib")
 
     if save:
-        times_json.write_text(json.dumps({str(k): v for k, v in train_times.items()}, indent=2), encoding="utf-8")
+        json_waktu.write_text(json.dumps({str(k): v for k, v in waktu_latih.items()}, indent=2), encoding="utf-8")
 
-    return rf_models, tuning_df, best_params, train_times
+    return model_rf, tabel_tuning, parameter_terbaik, waktu_latih
 
 
-def compute_rf_interpretability(
-    rf_models: Dict[int, RandomForestRegressor],
-    prepared: PreparedData,
-    perm_horizons: Sequence[int] = (1, 3, 6),
+def hitung_interpretabilitas_rf(
+    model_rf: Dict[int, RandomForestRegressor],
+    data_siap: DataSiap,
+    horizon_permutasi: Sequence[int] = (1, 3, 6),
     use_cached: bool = False,
     save: bool = True,
 ) -> pd.DataFrame:
-    """Compute MDI feature importances (h=1..6) and Validation permutation importance (h=1,3,6)."""
-    imp_csv = TABLES_DIR / "rf_feature_importance.csv"
-    if use_cached and imp_csv.exists():
-        return pd.read_csv(imp_csv)
+    """Hitung MDI (h=1..6) dan permutation importance pada Validation (h=1,3,6)."""
+    csv_kepentingan = DIREKTORI_TABEL / "rf_feature_importance.csv"
+    if use_cached and csv_kepentingan.exists():
+        return pd.read_csv(csv_kepentingan)
 
-    feature_cols = prepared.feature_cols
-    X_va = prepared.X_scaled["val"].to_numpy(dtype=np.float64)
+    kolom_fitur = data_siap.kolom_fitur
+    X_val = data_siap.X_skala["val"].to_numpy(dtype=np.float64)
 
-    rows: List[Dict[str, object]] = []
-    for h in HORIZONS:
-        rf = rf_models[h]
+    baris: List[Dict[str, object]] = []
+    for h in HORIZON:
+        rf = model_rf[h]
         mdi = rf.feature_importances_
-        mdi_ranks = pd.Series(mdi).rank(ascending=False, method="min").astype(int).to_numpy()
+        peringkat_mdi = pd.Series(mdi).rank(ascending=False, method="min").astype(int).to_numpy()
 
-        if h in perm_horizons:
-            y_va = prepared.y["val"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-            perm_res = permutation_importance(
+        if h in horizon_permutasi:
+            y_val = data_siap.target["val"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+            hasil_permutasi = permutation_importance(
                 rf,
-                X_va,
-                y_va,
+                X_val,
+                y_val,
                 scoring="neg_root_mean_squared_error",
                 n_repeats=5,
                 max_samples=0.3,
-                random_state=RANDOM_STATE,
+                random_state=SEED_ACAK,
                 n_jobs=1,
             )
-            perm_mean = perm_res.importances_mean
-            perm_std = perm_res.importances_std
-            perm_ranks = pd.Series(perm_mean).rank(ascending=False, method="min").astype(int).to_numpy()
+            rerata_permutasi = hasil_permutasi.importances_mean
+            std_permutasi = hasil_permutasi.importances_std
+            peringkat_permutasi = pd.Series(rerata_permutasi).rank(ascending=False, method="min").astype(int).to_numpy()
         else:
-            perm_mean = np.full(len(feature_cols), np.nan)
-            perm_std = np.full(len(feature_cols), np.nan)
-            perm_ranks = np.full(len(feature_cols), np.nan)
+            rerata_permutasi = np.full(len(kolom_fitur), np.nan)
+            std_permutasi = np.full(len(kolom_fitur), np.nan)
+            peringkat_permutasi = np.full(len(kolom_fitur), np.nan)
 
-        for feat, m_val, m_rnk, p_mean, p_std, p_rnk in zip(
-            feature_cols, mdi, mdi_ranks, perm_mean, perm_std, perm_ranks
+        for nama_fitur, nilai_mdi, peringkat_m, rata_p, std_p, peringkat_p in zip(
+            kolom_fitur, mdi, peringkat_mdi, rerata_permutasi, std_permutasi, peringkat_permutasi
         ):
-            rows.append(
+            baris.append(
                 {
                     "horizon": h,
-                    "feature": feat,
-                    "mdi_importance": float(m_val),
-                    "mdi_rank": int(m_rnk),
-                    "perm_importance_mean": float(p_mean) if np.isfinite(p_mean) else np.nan,
-                    "perm_importance_std": float(p_std) if np.isfinite(p_std) else np.nan,
-                    "perm_rank": int(p_rnk) if np.isfinite(p_rnk) else np.nan,
+                    "feature": nama_fitur,
+                    "mdi_importance": float(nilai_mdi),
+                    "mdi_rank": int(peringkat_m),
+                    "perm_importance_mean": float(rata_p) if np.isfinite(rata_p) else np.nan,
+                    "perm_importance_std": float(std_p) if np.isfinite(std_p) else np.nan,
+                    "perm_rank": int(peringkat_p) if np.isfinite(peringkat_p) else np.nan,
                 }
             )
 
-    imp_df = pd.DataFrame(rows)
+    tabel_kepentingan = pd.DataFrame(baris)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        imp_df.to_csv(imp_csv, index=False)
-    return imp_df
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel_kepentingan.to_csv(csv_kepentingan, index=False)
+    return tabel_kepentingan
 
 
-def run_ablation_no_dst(
-    prepared: PreparedData,
-    lr_models_full: Dict[int, LinearRegression],
-    rf_models_full: Dict[int, RandomForestRegressor],
-    best_rf_params: Dict[int, Dict[str, object]],
-    ablation_horizons: Sequence[int] = (3, 6),
+def jalankan_ablasi_tanpa_dst(
+    data_siap: DataSiap,
+    model_lr_penuh: Dict[int, LinearRegression],
+    model_rf_penuh: Dict[int, RandomForestRegressor],
+    parameter_rf_terbaik: Dict[int, Dict[str, object]],
+    horizon_ablasi: Sequence[int] = (3, 6),
     use_cached: bool = False,
     save: bool = True,
 ) -> pd.DataFrame:
-    """Compare Full (53 features) vs Solar-Wind-Only / No-Autoregressive-Dst (45 features) on h=3,6."""
-    ablation_csv = TABLES_DIR / "ablation_autoregressive_dst.csv"
-    if use_cached and ablation_csv.exists():
-        return pd.read_csv(ablation_csv)
+    """Bandingkan Full (53 fitur) vs tanpa histori Dst (45 fitur) pada h=3,6."""
+    csv_ablasi = DIREKTORI_TABEL / "ablation_autoregressive_dst.csv"
+    if use_cached and csv_ablasi.exists():
+        return pd.read_csv(csv_ablasi)
 
-    no_dst_cols = prepared.no_dst_feature_cols
-    X_tr_full = prepared.X_scaled["train"].to_numpy(dtype=np.float64)
-    X_va_full = prepared.X_scaled["val"].to_numpy(dtype=np.float64)
-    X_te_full = prepared.X_scaled["test"].to_numpy(dtype=np.float64)
+    kolom_tanpa_dst = data_siap.kolom_fitur_tanpa_dst
+    X_train_penuh = data_siap.X_skala["train"].to_numpy(dtype=np.float64)
+    X_val_penuh = data_siap.X_skala["val"].to_numpy(dtype=np.float64)
+    X_test_penuh = data_siap.X_skala["test"].to_numpy(dtype=np.float64)
 
-    X_tr_nodst = prepared.X_scaled["train"][no_dst_cols].to_numpy(dtype=np.float64)
-    X_va_nodst = prepared.X_scaled["val"][no_dst_cols].to_numpy(dtype=np.float64)
-    X_te_nodst = prepared.X_scaled["test"][no_dst_cols].to_numpy(dtype=np.float64)
+    X_train_tanpa_dst = data_siap.X_skala["train"][kolom_tanpa_dst].to_numpy(dtype=np.float64)
+    X_val_tanpa_dst = data_siap.X_skala["val"][kolom_tanpa_dst].to_numpy(dtype=np.float64)
+    X_test_tanpa_dst = data_siap.X_skala["test"][kolom_tanpa_dst].to_numpy(dtype=np.float64)
 
-    rows: List[Dict[str, object]] = []
+    baris: List[Dict[str, object]] = []
     if save:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
+        DIREKTORI_MODEL.mkdir(parents=True, exist_ok=True)
 
-    for h in ablation_horizons:
-        y_tr = prepared.y["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-        y_va = prepared.y["val"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
-        y_te = prepared.y["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+    for h in horizon_ablasi:
+        y_train = data_siap.target["train"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+        y_val = data_siap.target["val"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
+        y_test = data_siap.target["test"][f"dst_t+{h}"].to_numpy(dtype=np.float64)
 
-        # Full models (already trained)
-        for model_name, mdl in [
-            ("Linear Regression", lr_models_full[h]),
-            ("Random Forest Regressor", rf_models_full[h]),
+        # Model penuh (sudah terlatih)
+        for nama_model, mdl in [
+            ("Linear Regression", model_lr_penuh[h]),
+            ("Random Forest Regressor", model_rf_penuh[h]),
         ]:
-            va_mae, va_rmse, va_r2 = _calc_reg_metrics(y_va, mdl.predict(X_va_full))
-            te_mae, te_rmse, te_r2 = _calc_reg_metrics(y_te, mdl.predict(X_te_full))
-            rows.append(
+            va_mae, va_rmse, va_r2 = _hitung_metrik_regresi(y_val, mdl.predict(X_val_penuh))
+            te_mae, te_rmse, te_r2 = _hitung_metrik_regresi(y_test, mdl.predict(X_test_penuh))
+            baris.append(
                 {
                     "horizon": h,
                     "feature_set": "With Autoregressive Dst (53)",
-                    "n_features": len(prepared.feature_cols),
-                    "model": model_name,
+                    "n_features": len(data_siap.kolom_fitur),
+                    "model": nama_model,
                     "val_mae": va_mae,
                     "val_rmse": va_rmse,
                     "val_r2": va_r2,
@@ -405,18 +417,18 @@ def run_ablation_no_dst(
                 }
             )
 
-        # No-Dst Linear Regression
-        lr_nd = LinearRegression()
-        lr_nd.fit(X_tr_nodst, y_tr)
+        # Linear Regression tanpa histori Dst
+        lr_tanpa_dst = LinearRegression()
+        lr_tanpa_dst.fit(X_train_tanpa_dst, y_train)
         if save:
-            joblib.dump(lr_nd, MODELS_DIR / f"lr_no_dst_h{h}.joblib")
-        va_mae, va_rmse, va_r2 = _calc_reg_metrics(y_va, lr_nd.predict(X_va_nodst))
-        te_mae, te_rmse, te_r2 = _calc_reg_metrics(y_te, lr_nd.predict(X_te_nodst))
-        rows.append(
+            joblib.dump(lr_tanpa_dst, DIREKTORI_MODEL / f"lr_no_dst_h{h}.joblib")
+        va_mae, va_rmse, va_r2 = _hitung_metrik_regresi(y_val, lr_tanpa_dst.predict(X_val_tanpa_dst))
+        te_mae, te_rmse, te_r2 = _hitung_metrik_regresi(y_test, lr_tanpa_dst.predict(X_test_tanpa_dst))
+        baris.append(
             {
                 "horizon": h,
                 "feature_set": "No Autoregressive Dst (45)",
-                "n_features": len(no_dst_cols),
+                "n_features": len(kolom_tanpa_dst),
                 "model": "Linear Regression",
                 "val_mae": va_mae,
                 "val_rmse": va_rmse,
@@ -427,26 +439,26 @@ def run_ablation_no_dst(
             }
         )
 
-        # No-Dst Random Forest Regressor
-        cfg = best_rf_params[h]
-        rf_nd = RandomForestRegressor(
+        # Random Forest tanpa histori Dst memakai parameter model penuh.
+        konfigurasi = parameter_rf_terbaik[h]
+        rf_tanpa_dst = RandomForestRegressor(
             n_estimators=200,
-            max_depth=cfg["max_depth"],
-            min_samples_leaf=cfg["min_samples_leaf"],
-            max_features=cfg["max_features"],
-            random_state=RANDOM_STATE,
+            max_depth=konfigurasi["max_depth"],
+            min_samples_leaf=konfigurasi["min_samples_leaf"],
+            max_features=konfigurasi["max_features"],
+            random_state=SEED_ACAK,
             n_jobs=-1,
         )
-        rf_nd.fit(X_tr_nodst, y_tr)
+        rf_tanpa_dst.fit(X_train_tanpa_dst, y_train)
         if save:
-            joblib.dump(rf_nd, MODELS_DIR / f"rf_no_dst_h{h}.joblib")
-        va_mae, va_rmse, va_r2 = _calc_reg_metrics(y_va, rf_nd.predict(X_va_nodst))
-        te_mae, te_rmse, te_r2 = _calc_reg_metrics(y_te, rf_nd.predict(X_te_nodst))
-        rows.append(
+            joblib.dump(rf_tanpa_dst, DIREKTORI_MODEL / f"rf_no_dst_h{h}.joblib")
+        va_mae, va_rmse, va_r2 = _hitung_metrik_regresi(y_val, rf_tanpa_dst.predict(X_val_tanpa_dst))
+        te_mae, te_rmse, te_r2 = _hitung_metrik_regresi(y_test, rf_tanpa_dst.predict(X_test_tanpa_dst))
+        baris.append(
             {
                 "horizon": h,
                 "feature_set": "No Autoregressive Dst (45)",
-                "n_features": len(no_dst_cols),
+                "n_features": len(kolom_tanpa_dst),
                 "model": "Random Forest Regressor",
                 "val_mae": va_mae,
                 "val_rmse": va_rmse,
@@ -457,128 +469,129 @@ def run_ablation_no_dst(
             }
         )
 
-    ablation_df = pd.DataFrame(rows)
+    tabel_ablasi = pd.DataFrame(baris)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        ablation_df.to_csv(ablation_csv, index=False)
-    return ablation_df
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel_ablasi.to_csv(csv_ablasi, index=False)
+    return tabel_ablasi
 
 
-def _measure_infer_ms_per_1k(predict_fn, X_input: np.ndarray, n_repeats: int = 5) -> float:
-    """Measure median inference latency in milliseconds per 1,000 samples."""
-    n_samples = len(X_input)
-    timings = []
-    for _ in range(n_repeats):
+def _ukur_latensi_inferensi_ms_per_1k(fungsi_prediksi, X_masukan: np.ndarray, n_ulang: int = 5) -> float:
+    """Ukur median latensi inferensi dalam milidetik per 1.000 sampel."""
+    n_sampel = len(X_masukan)
+    waktu = []
+    for _ in range(n_ulang):
         t0 = time.perf_counter()
-        _ = predict_fn(X_input)
-        timings.append(time.perf_counter() - t0)
-    median_sec = float(np.median(timings))
-    return (median_sec * 1000.0) / (n_samples / 1000.0)
+        _ = fungsi_prediksi(X_masukan)
+        waktu.append(time.perf_counter() - t0)
+    detik_median = float(np.median(waktu))
+    return (detik_median * 1000.0) / (n_sampel / 1000.0)
 
 
-def train_or_load_all_models(
-    prepared: PreparedData,
+def latih_atau_muat_semua_model(
+    data_siap: DataSiap,
     use_cached_rf: bool = False,
     save: bool = True,
-) -> TrainedModelsBundle:
-    """Run VIF, train LR, tune/train RF, compute interpretability & ablation, and collect predictions."""
+) -> KumpulanModelTerlatih:
+    """Jalankan VIF, latih LR, setel/latih RF, hitung interpretabilitas & ablasi, lalu kumpulkan prediksi."""
     if save:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
-        joblib.dump(prepared.scaler, MODELS_DIR / "standard_scaler.joblib")
+        DIREKTORI_MODEL.mkdir(parents=True, exist_ok=True)
+        joblib.dump(data_siap.penskala, DIREKTORI_MODEL / "standard_scaler.joblib")
 
-    vif_df = compute_vif_and_collinearity(prepared.X_scaled["train"], save=save)
-    lr_models, lr_coef_df, lr_train_times = train_linear_regression_models(prepared, save=save)
-    rf_models, rf_tuning_df, best_rf_params, rf_train_times = tune_and_train_random_forest(
-        prepared,
+    tabel_vif = hitung_vif_dan_kolinearitas(data_siap.X_skala["train"], save=save)
+    model_lr, tabel_koefisien_lr, waktu_latih_lr = latih_model_regresi_linear(data_siap, save=save)
+    model_rf, tabel_tuning_rf, parameter_rf_terbaik, waktu_latih_rf = setel_dan_latih_random_forest(
+        data_siap,
         use_cached=use_cached_rf,
         save=save,
     )
-    rf_importance_df = compute_rf_interpretability(
-        rf_models,
-        prepared,
-        perm_horizons=(1, 3, 6),
+    tabel_kepentingan_rf = hitung_interpretabilitas_rf(
+        model_rf,
+        data_siap,
+        horizon_permutasi=(1, 3, 6),
         use_cached=use_cached_rf,
         save=save,
     )
-    ablation_df = run_ablation_no_dst(
-        prepared,
-        lr_models_full=lr_models,
-        rf_models_full=rf_models,
-        best_rf_params=best_rf_params,
-        ablation_horizons=(3, 6),
+    tabel_ablasi = jalankan_ablasi_tanpa_dst(
+        data_siap,
+        model_lr_penuh=model_lr,
+        model_rf_penuh=model_rf,
+        parameter_rf_terbaik=parameter_rf_terbaik,
+        horizon_ablasi=(3, 6),
         use_cached=use_cached_rf,
         save=save,
     )
 
-    X_va = prepared.X_scaled["val"].to_numpy(dtype=np.float64)
-    X_te = prepared.X_scaled["test"].to_numpy(dtype=np.float64)
-    dst_va = prepared.X_raw["val"]["dst"].to_numpy(dtype=np.float64)
-    dst_te = prepared.X_raw["test"]["dst"].to_numpy(dtype=np.float64)
+    X_val = data_siap.X_skala["val"].to_numpy(dtype=np.float64)
+    X_test = data_siap.X_skala["test"].to_numpy(dtype=np.float64)
+    dst_val = data_siap.X_mentah["val"]["dst"].to_numpy(dtype=np.float64)
+    dst_test = data_siap.X_mentah["test"]["dst"].to_numpy(dtype=np.float64)
 
-    preds_val: Dict[str, Dict[int, np.ndarray]] = {
+    prediksi_val: Dict[str, Dict[int, np.ndarray]] = {
         "Persistence Baseline": {},
         "Linear Regression": {},
         "Random Forest Regressor": {},
     }
-    preds_test: Dict[str, Dict[int, np.ndarray]] = {
+    prediksi_test: Dict[str, Dict[int, np.ndarray]] = {
         "Persistence Baseline": {},
         "Linear Regression": {},
         "Random Forest Regressor": {},
     }
 
-    eff_csv = TABLES_DIR / "compute_efficiency.csv"
-    eff_rows: List[Dict[str, object]] = []
-    cached_eff = pd.read_csv(eff_csv) if (use_cached_rf and eff_csv.exists()) else None
+    csv_efisiensi = DIREKTORI_TABEL / "compute_efficiency.csv"
+    baris_efisiensi: List[Dict[str, object]] = []
+    efisiensi_cache = pd.read_csv(csv_efisiensi) if (use_cached_rf and csv_efisiensi.exists()) else None
 
-    for h in HORIZONS:
-        preds_val["Persistence Baseline"][h] = dst_va.copy()
-        preds_test["Persistence Baseline"][h] = dst_te.copy()
+    for h in HORIZON:
+        # Baseline Persistence: prediksi = Dst pada waktu asal prediksi.
+        prediksi_val["Persistence Baseline"][h] = dst_val.copy()
+        prediksi_test["Persistence Baseline"][h] = dst_test.copy()
 
-        preds_val["Linear Regression"][h] = lr_models[h].predict(X_va)
-        preds_test["Linear Regression"][h] = lr_models[h].predict(X_te)
+        prediksi_val["Linear Regression"][h] = model_lr[h].predict(X_val)
+        prediksi_test["Linear Regression"][h] = model_lr[h].predict(X_test)
 
-        preds_val["Random Forest Regressor"][h] = rf_models[h].predict(X_va)
-        preds_test["Random Forest Regressor"][h] = rf_models[h].predict(X_te)
+        prediksi_val["Random Forest Regressor"][h] = model_rf[h].predict(X_val)
+        prediksi_test["Random Forest Regressor"][h] = model_rf[h].predict(X_test)
 
-        pers_inf = _measure_infer_ms_per_1k(lambda arr: dst_te, X_te)
-        lr_inf = _measure_infer_ms_per_1k(lr_models[h].predict, X_te)
-        rf_inf = _measure_infer_ms_per_1k(rf_models[h].predict, X_te)
+        latensi_persistence = _ukur_latensi_inferensi_ms_per_1k(lambda arr: dst_test, X_test)
+        latensi_lr = _ukur_latensi_inferensi_ms_per_1k(model_lr[h].predict, X_test)
+        latensi_rf = _ukur_latensi_inferensi_ms_per_1k(model_rf[h].predict, X_test)
 
-        rf_tr_time = rf_train_times[h]
-        if not np.isfinite(rf_tr_time) and cached_eff is not None:
-            m = cached_eff[(cached_eff["horizon"] == h) & (cached_eff["model"] == "Random Forest Regressor")]
-            if not m.empty:
-                rf_tr_time = float(m["train_time_sec"].iloc[0])
+        waktu_latih_rf_h = waktu_latih_rf[h]
+        if not np.isfinite(waktu_latih_rf_h) and efisiensi_cache is not None:
+            cocok = efisiensi_cache[(efisiensi_cache["horizon"] == h) & (efisiensi_cache["model"] == "Random Forest Regressor")]
+            if not cocok.empty:
+                waktu_latih_rf_h = float(cocok["train_time_sec"].iloc[0])
 
-        for model_name, tr_t, inf_ms in [
-            ("Persistence Baseline", 0.0, pers_inf),
-            ("Linear Regression", lr_train_times[h], lr_inf),
-            ("Random Forest Regressor", rf_tr_time, rf_inf),
+        for nama_model, waktu_latih_model, latensi_ms in [
+            ("Persistence Baseline", 0.0, latensi_persistence),
+            ("Linear Regression", waktu_latih_lr[h], latensi_lr),
+            ("Random Forest Regressor", waktu_latih_rf_h, latensi_rf),
         ]:
-            eff_rows.append(
+            baris_efisiensi.append(
                 {
                     "horizon": h,
-                    "model": model_name,
-                    "train_time_sec": float(tr_t),
-                    "infer_ms_per_1k": float(inf_ms),
+                    "model": nama_model,
+                    "train_time_sec": float(waktu_latih_model),
+                    "infer_ms_per_1k": float(latensi_ms),
                 }
             )
 
-    compute_efficiency_df = pd.DataFrame(eff_rows)
+    tabel_efisiensi = pd.DataFrame(baris_efisiensi)
     if save:
-        TABLES_DIR.mkdir(parents=True, exist_ok=True)
-        compute_efficiency_df.to_csv(eff_csv, index=False)
+        DIREKTORI_TABEL.mkdir(parents=True, exist_ok=True)
+        tabel_efisiensi.to_csv(csv_efisiensi, index=False)
 
-    return TrainedModelsBundle(
-        lr_models=lr_models,
-        rf_models=rf_models,
-        best_rf_params=best_rf_params,
-        preds_val=preds_val,
-        preds_test=preds_test,
-        vif_df=vif_df,
-        lr_coef_df=lr_coef_df,
-        rf_tuning_df=rf_tuning_df,
-        rf_importance_df=rf_importance_df,
-        ablation_df=ablation_df,
-        compute_efficiency_df=compute_efficiency_df,
+    return KumpulanModelTerlatih(
+        model_lr=model_lr,
+        model_rf=model_rf,
+        parameter_rf_terbaik=parameter_rf_terbaik,
+        prediksi_val=prediksi_val,
+        prediksi_test=prediksi_test,
+        tabel_vif=tabel_vif,
+        tabel_koefisien_lr=tabel_koefisien_lr,
+        tabel_tuning_rf=tabel_tuning_rf,
+        tabel_kepentingan_rf=tabel_kepentingan_rf,
+        tabel_ablasi=tabel_ablasi,
+        tabel_efisiensi=tabel_efisiensi,
     )
