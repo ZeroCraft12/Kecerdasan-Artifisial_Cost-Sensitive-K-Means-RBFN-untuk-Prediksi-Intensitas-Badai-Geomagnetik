@@ -10,8 +10,8 @@ Program Studi S1 Sains Data, Fakultas Matematika dan Ilmu Pengetahuan Alam, Univ
 ## Anggota Tim
 
 1. **Fathan Faqrurozi** (NIM `25031554107`) - Jalur A: Data engineering OMNI2 (2015-2025), pembersihan *fill value*, rekayasa 53 fitur kausal & *lag*, split kronologis, EDA (`Dst` vs `Kp`), diagnosis VIF, serta uji ablasi tanpa `Dst`.
-2. **Najwan Farhan Kusuma** (NIM `25031554045`) - Jalur B: Implementasi *direct multi-horizon* (`h = 1..6` jam) untuk `Persistence Baseline` dan `Linear Regression`, tuning sistematis `Random Forest Regressor` pada *Validation Set* (2022-2023), dan audit efisiensi komputasi.
-3. **Muhammad Irfan Pratama** (NIM `25031554135`) - Jalur C: Evaluasi *Test Set* (2024-2025) mencakup metrik Global, *Storm-Only* (`25` episode), evaluasi berstrata Gonzalez & rezim *Extreme* (`< -234 nT`), *24h Block Bootstrap 95% CI*, studi kasus badai Mei & Oktober 2024, interpretabilitas fitur, serta integrasi dokumentasi.
+2. **Najwan Farhan Kusuma** (NIM `25031554045`) - Jalur B: Implementasi *direct multi-horizon* (`h = 1..6` jam) untuk `Persistence Baseline` dan `Linear Regression`, tuning sistematis `Random Forest Regressor` pada *Validation Set* (2022-2023), evaluasi koefisien terstandardisasi serta MDI/permutation importance, dan audit efisiensi komputasi. Pelatihan model ablasi dikoordinasikan bersama Jalur A sesuai dokumen pembagian tugas.
+3. **Muhammad Irfan Pratama** (NIM `25031554135`) - Jalur C: Evaluasi *Test Set* (2024-2025) mencakup metrik Global, *Storm-Only* (`25` episode), evaluasi berstrata Gonzalez & rezim *Extreme* (`< -234 nT`), *24h Block Bootstrap 95% CI*, studi kasus badai Mei & Oktober 2024, visualisasi, serta integrasi dokumentasi.
 
 ## Struktur Repositori
 
@@ -87,3 +87,18 @@ Pastikan Python 3.10+ beserta pustaka `numpy`, `pandas`, `pyarrow`, `scikit-lear
    ```bash
    python scripts/build_docs.py
    ```
+
+## Reproduksi Khusus Jalur B — Najwan Farhan Kusuma
+
+Gunakan [scripts/run_jalur_b.py](scripts/run_jalur_b.py) untuk menjalankan kembali fungsi asli tanpa menimpa data, kode `src`, notebook master, atau artefak bersama. Dependensi khusus tersedia di [requirements-jalur-b.txt](requirements-jalur-b.txt); scikit-learn `1.8.0` mengikuti versi model tersimpan.
+
+```bash
+python -m pip install -r requirements-jalur-b.txt
+python scripts/run_jalur_b.py
+```
+
+Hasil ditempatkan di `artifacts/jalur_b/`: model, prediksi Validation/Test berindeks waktu UTC, tabel tuning/koefisien/importance/ablasi/efisiensi, perbandingan dengan CSV referensi, serta `run_summary.json` berisi versi pustaka dan pemeriksaan SHA-256 berkas bersama. Direktori hasil yang sudah ada tidak ditimpa; untuk eksekusi baru gunakan `python scripts/run_jalur_b.py --output-dir artifacts/jalur_b_ulangan`.
+
+Pembahasan dan pemeriksaan hasil tersedia di [notebooks/02_jalur_b_najwan.ipynb](notebooks/02_jalur_b_najwan.ipynb) dan [laporan Jalur B](docs/Laporan_Jalur_B_Najwan.md). Notebook menjalankan eksperimen jika belum ada hasil lengkap; jika sudah tersedia, hasil dibaca kembali. Grid tetap 48 percobaan (16 kombinasi pada h=1,3,6), model final RF tetap 200 pohon, 53 fitur, split kronologis, dan seed 42. Parameter dipilih pada Validation; metrik Test hanya dihitung setelah pemilihan untuk serah terima ke Jalur C. Angka hasil pada bagian sebelumnya tetap merujuk artefak bersama.
+
+Reproduksi mempertahankan preprocessing asli milik Jalur A. Interpolasi linear internal dapat memakai observasi setelah waktu asal prediksi, dan `limit=6` dapat mengisi sebagian celah yang totalnya lebih panjang. Karena itu, keberhasilan reproduksi tidak membuktikan kausalitas operasional. Audit waktu juga mengikuti kode asli: median lima pengulangan pada batch Test penuh dinormalisasi per 1.000 sampel; pengukuran Persistence hanya mengembalikan array tersedia. Waktu dari eksekusi baru dicatat terpisah dari angka proposal.
